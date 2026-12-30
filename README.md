@@ -50,3 +50,16 @@ The build regenerates dist, including the offline file. Run `npm.cmd run preview
 
 See [map data](docs/DATA.md), [runtime](docs/ARCHITECTURE.md), [module contracts](docs/CONTRACTS.md), [test results](docs/PERFORMANCE.md), [remaining work](docs/TASKS.md) and [credits](public/NOTICES.txt).
 
+## GitHub Pages
+
+Push to `main` to run the [Pages workflow](.github/workflows/pages.yml). It checks types, lint and tests, then publishes the self-contained game as `index.html`. This keeps the map and textures available at the project URL. The deployment job only runs after the build succeeds.
+
+To replay both routes against the live site from PowerShell, run the following after installing dependencies.
+
+```powershell
+$env:KUVERSE_URL = "https://dinankakoirala.github.io/KUVerse/"
+npm.cmd run replay
+Remove-Item Env:KUVERSE_URL
+```
+
+

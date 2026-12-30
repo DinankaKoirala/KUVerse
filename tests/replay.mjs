@@ -18,7 +18,9 @@ const browser = await chromium.launch({
 });
 
 const { worlds, places } = await import("../src/types.ts");
-const base = pathToFileURL(resolve("dist/Play KUVerse.html")).href;
+const base =
+  process.env.KUVERSE_URL ||
+  pathToFileURL(resolve("dist/Play KUVerse.html")).href;
 const shots = process.env.KUVERSE_SHOTS;
 async function replay(mobile) {
   const viewport = mobile
