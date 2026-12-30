@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>KUVerse · Kathmandu University</title>
+<style>
+html,body{margin:0;background:#101716}#boot{position:fixed;inset:0;isolation:isolate;z-index:40;display:flex;align-items:flex-end;box-sizing:border-box;padding:clamp(24px,7vw,110px);font-family:"Manrope Variable",Arial,sans-serif;background:#152322;color:#fff;transition:opacity .42s}
+#boot::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#07110ff7,transparent 77%),linear-gradient(90deg,#101916b3,transparent),url("/data/cover.jpg") 50% 66% /cover}
+#boot.done{opacity:0;pointer-events:none}
+#boot section{width:min(500px,100%)}#boot h1{font-size:clamp(53px,8vw,108px);line-height:1;margin:14px 0 clamp(24px,6vh,56px);letter-spacing:-.07em;font-weight:800}
+#boot strong{font-size:11px;font-weight:700;letter-spacing:.27em;color:#f4d797}
+#boot .row{display:flex;justify-content:space-between;font-size:14px;gap:12px}
+#boot .meter{margin:14px 0;background:#ffffff32;height:3px}
+#boot i{display:block;background:#f4d797;height:100%;width:2%;transition:width .17s}
+#boot .hint{font-size:12px;color:#d7ddda}#boot button{padding:10px 16px;background:#ecce87;color:#102020;border:0;border-radius:5px;cursor:pointer}#boot [hidden]{display:none}
+</style></head>
+<body><img hidden id="survey-sheet" src="/data/topographic.jpg" alt=""><div id="boot"><section>
+<strong>KATHMANDU UNIVERSITY</strong><h1>KUVerse</h1>
+<div class="row"><span id="stage">Opening campus</span><span id="pc">0%</span></div>
+<div class="meter" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+<div class="hint">Follow the gold markers or open the map to explore freely.</div>
+<button id="retry" hidden onclick="location.reload()">Retry</button>
+</section></div>
+<div id="root" inert></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

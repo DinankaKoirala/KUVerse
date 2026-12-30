@@ -1,0 +1,52 @@
+# KUVerse 0.5
+
+**[Play KUVerse in your browser](https://dinankakoirala.github.io/KUVerse/)**
+
+Explore Kathmandu University in Dhulikhel as a dog, switch to a human, or race the clock on two campus routes.
+
+For offline play, build the project as described below and open **dist/Play KUVerse.html** directly in a browser that supports WebGL 2. This offline file includes the game, fonts, map and credits. No account, server or drone files are needed.
+
+Pick **Free roam** to explore as the dog. Try **M → KU Library** to see the courtyard, then **M → Amphitheatre** to see the opposite side. Pick **Start run** to follow gold markers up Campus climb. **Switch to KU Library** opens the shorter Library circuit on the same campus.
+
+| Control | Action |
+| --- | --- |
+| W A S D, Shift, Space | Move, sprint, jump |
+| Drag, left/right arrows, wheel | Look around, turn, zoom |
+| V | Cycle third person, first person and overhead |
+| C | Choose Dog, Aadi or Maya |
+| Speed or + / − | Adjust movement from 0.5× to 12× |
+| M or minimap | Open the topographic sheet, locate yourself, zoom and pan |
+| R | Reset the active course to its start |
+| Esc | Close a panel |
+
+On touchscreens, use the left stick, drag the view and tap the run and jump controls. Landscape gives the map more room. Scroll the destination list for additional stops.
+
+A numbered pin or place name moves you directly to one of 13 destinations. To pick another spot, click open ground and select **Teleport here**. Zoom in for more precision. Teleporting ends the current attempt and starts free roam. Only runs completed at 1× qualify for best times. Browser storage remembers your selected character and settings when available. Reset settings restores the dog and 1× speed.
+
+## Map and models
+
+The campus uses a manual trace of the supplied KU topographic sheet. The original sheet is visible in the map. Key exteriors were rebuilt using [reference photographs and prototype renders](docs/REFERENCES.md). The drone models guided architectural details. The game contains no drone mesh. Terrain, vegetation and building details are approximate. The buildings have closed interiors.
+
+## Development
+
+Use Node.js 22.18 or newer with npm. Run the following from the project root.
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+To check and package a release, use the following in order.
+
+```powershell
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+npm.cmd run replay
+```
+
+The build regenerates dist, including the offline file. Run `npm.cmd run preview` to serve the web version locally. Replay and prototype renders use an installed Chromium browser. Set KUVERSE_BROWSER to the executable path if detection fails. To render the nine models separately, set KUVERSE_SHOTS to your output directory and run `npm.cmd run prototypes`.
+
+See [map data](docs/DATA.md), [runtime](docs/ARCHITECTURE.md), [module contracts](docs/CONTRACTS.md), [test results](docs/PERFORMANCE.md), [remaining work](docs/TASKS.md) and [credits](public/NOTICES.txt).
+

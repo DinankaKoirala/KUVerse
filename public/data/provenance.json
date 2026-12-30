@@ -1,0 +1,20 @@
+{
+  "source": "Topographic Map of Kathmandu University",
+  "file": "TOPOGRAPHICMAP.pdf",
+  "sha256": "fc5fb2d64c23686e6704740e7508cd857cc674ade45e0eeb6dd1c84132df9ebb",
+  "registration": {
+    "px": [
+      745,
+      740
+    ],
+    "ppm": 2.156,
+    "grid": [
+      719.6,
+      654,
+      355700,
+      3055800
+    ],
+    "crs": "EPSG:32645"
+  },
+  "method": "Manual page tracing. Heights and decorative features are illustrative."
+}
