@@ -2,14 +2,16 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 type V = [number, number, number];
 const tau = Math.PI * 2;
-const tan = "#b77b4f",
-  honey = "#c58c5b",
-  shade = "#855130",
-  cream = "#eae0cc",
-  dark = "#2a2121",
-  red = "#a42d22";
+export function dog(coat = "honey") {
+  const sable = coat === "sable",
+    snow = coat === "snow";
+  const tan = sable ? "#403838" : snow ? "#dfd5c7" : "#b77b4f",
+    honey = sable ? "#71523d" : snow ? "#eddfce" : "#c58c5b",
+    shade = sable ? "#262329" : snow ? "#bea791" : "#855130",
+    cream = "#eae0cc",
+    dark = "#2a2121",
+    red = snow ? "#265577" : sable ? "#17817a" : "#a42d22";
 
-export function dog() {
   const root = new T.Group();
   const material = new T.MeshLambertMaterial({
     vertexColors: true,
@@ -94,7 +96,15 @@ export function dog() {
   oval(0, 0.026, -0.228, 0.193, 0.232, 0.237, tan);
   oval(0, -0.042, -0.301, 0.173, 0.203, 0.194, cream, 0.31);
   oval(0, -0.077, 0.309, 0.163, 0.143, 0.154, cream);
-  oval(0, 0.048, 0.015, 0.155, 0.166, 0.352, "#a16b41");
+  oval(
+    0,
+    0.048,
+    0.015,
+    0.155,
+    0.166,
+    0.352,
+    sable ? "#28262a" : snow ? "#d2c6b8" : "#a16b41",
+  );
   for (const s of [-1, 1]) {
     oval(s * 0.138, 0.005, 0.255, 0.07, 0.145, 0.141, honey);
     oval(s * 0.143, 0.01, -0.225, 0.068, 0.139, 0.141, tan);
@@ -105,7 +115,16 @@ export function dog() {
   bone([0, 0.04, -0.02], [0, 0.15, -0.082], 0.174, 0.161, tan);
   // Folded red neckerchief with a cream piped hem and brass tag.
   oval(0, 0.074, -0.033, 0.208, 0.073, 0.203, red, -0.18);
-  oval(0, 0.05, -0.031, 0.203, 0.055, 0.199, "#b32f27", -0.18);
+  oval(
+    0,
+    0.05,
+    -0.031,
+    0.203,
+    0.055,
+    0.199,
+    sable || snow ? red : "#b32f27",
+    -0.18,
+  );
   tri([-0.169, 0.069, 0.081], [0.169, 0.069, 0.081], [0, 0.056, 0.367], red);
   tri(
     [-0.131, 0.063, 0.154],
@@ -164,11 +183,13 @@ export function dog() {
   const tail = group(body, "Tail", 0, 0.074, 0.356);
   bone([0, 0, 0], [0, 0.15, 0.16], 0.057, 0.079, tan);
   oval(0, 0.15, 0.16, 0.083, 0.099, 0.091, honey, -0.25);
-  bone([0, 0.15, 0.16], [0.044, 0.315, 0.163], 0.081, 0.089, honey);
-  oval(0.043, 0.306, 0.164, 0.091, 0.105, 0.094, cream);
-  bone([0.041, 0.306, 0.165], [0.12, 0.393, 0.03], 0.091, 0.035, cream);
-  oval(0.117, 0.392, 0.037, 0.039, 0.046, 0.057, cream, -0.54);
   finish(tail);
+  const tip = group(tail, "Tail curl", 0, 0.15, 0.16);
+  bone([0, 0, 0], [0.044, 0.165, 0.003], 0.081, 0.089, honey);
+  oval(0.043, 0.156, 0.004, 0.091, 0.105, 0.094, cream);
+  bone([0.041, 0.156, 0.005], [0.12, 0.243, -0.13], 0.091, 0.035, cream);
+  oval(0.117, 0.242, -0.123, 0.039, 0.046, 0.057, cream, -0.54);
+  finish(tip);
   const legs: {
     side: number;
     front: boolean;
@@ -237,6 +258,10 @@ export function dog() {
       finish(paw);
       legs.push({ front, side, upper, lower, paw, length, lowerLength });
     }
+  const sample = new T.Vector3();
+  let lean = 0,
+    previousSpeed = 0,
+    push = 0;
   let cycle = 0,
     time = 0,
     blend = 0,
@@ -252,17 +277,34 @@ export function dog() {
     vertical = 0,
     grade = 0,
     bank = 0,
+    turn = 0,
+    groundOffset?: (side: number, forward: number) => number,
   ) {
     time += dt;
     const lerp = (a: number, b: number, k: number) =>
       T.MathUtils.damp(a, b, k, dt);
+    lean = lerp(
+      lean,
+      T.MathUtils.clamp(turn * 0.23, -1, 1) * Math.min(1, speed * 0.7),
+      9,
+    );
+    push = lerp(
+      push,
+      T.MathUtils.clamp(
+        (speed - previousSpeed) / Math.max(0.015, dt) / 18,
+        -1,
+        1,
+      ),
+      13,
+    );
+    previousSpeed = speed;
     blend = lerp(blend, Math.min(1, speed / 1.45), 14);
     run = lerp(run, T.MathUtils.smoothstep(speed, 3, 5.25), 11);
     if (lastAir && !air) land = 1;
     lastAir = air;
     land = lerp(land, 0, 10);
     flight = lerp(flight, air ? 1 : 0, 20);
-    const rate = 1.05 + Math.min(speed, 6) * 0.327;
+    const rate = 1.08 + Math.min(speed, 6) * 0.35;
     cycle = (cycle + dt * rate * blend) % 1;
     const angle = cycle * tau,
       grounded = 1 - flight;
@@ -278,16 +320,22 @@ export function dog() {
     frame.rotation.z = lerp(frame.rotation.z, Math.atan(bank) * grounded, 12);
     body.position.y = hip + 0.01 + 0.006 * breath;
     body.rotation.x =
-      0.088 * run * Math.sin(angle) + 0.065 * vertical * flight - 0.055 * land;
-    body.rotation.z = 0.035 * blend * Math.sin(angle);
+      0.115 * run * Math.sin(angle) +
+      0.077 * push +
+      0.065 * vertical * flight -
+      0.055 * land;
+    body.rotation.z = 0.044 * blend * Math.sin(angle) - 0.17 * lean;
+    body.rotation.y = -0.14 * lean + 0.036 * blend * Math.sin(angle + 0.5);
+    body.position.x = 0.026 * blend * Math.sin(angle) + 0.04 * lean;
     neck.rotation.x =
       -0.13 * blend -
       0.44 * sniff +
       0.034 * breath +
       0.063 * blend * Math.sin(angle);
     head.rotation.y =
+      -0.28 * lean +
       (1 - blend) *
-      (0.49 * Math.sin(time * 1.14) + 0.23 * Math.sin(2.47 * time));
+        (0.49 * Math.sin(time * 1.14) + 0.23 * Math.sin(2.47 * time));
     head.rotation.z = (1 - blend) * 0.129 * Math.sin(time * 1.77);
     head.rotation.x = 0.035 * Math.sin(time * 3.8) - 0.105 * sniff;
     eyes.scale.y = 1 - 0.97 * Math.pow(Math.max(0, Math.cos(time * 1.98)), 190);
@@ -303,12 +351,17 @@ export function dog() {
         (i ? 1 : -1) * (0.086 * Math.sin(time * 2 + i) - 0.03);
     }
     tail.rotation.y =
-      0.57 +
+      0.36 +
+      0.23 * lean +
       0.62 * Math.sin(time * 5.5 + Math.sin(time * 2)) * (1 - 0.53 * run);
     tail.rotation.x =
       0.035 + 0.6 * run + 0.116 * Math.sin(time * 6.3) + 0.37 * flight;
     tail.rotation.z =
       -0.25 - 0.42 * Math.sin(time * 5.5) + 0.075 * Math.cos(angle);
+    tip.rotation.x =
+      0.39 * run + 0.16 * Math.cos(time * 5.5 - 1.1) + 0.32 * flight;
+    tip.rotation.z = 0.4 * Math.sin(time * 5.5 - 0.96) + 0.21 * lean;
+    tip.rotation.y = -0.23 * Math.cos(time * 5.5 - 0.64);
     for (const {
       front,
       side,
@@ -329,17 +382,45 @@ export function dog() {
         stance = 0.51 - 0.2 * run;
       const u =
         phase < stance ? phase / stance : (phase - stance) / (1 - stance);
-      const stroke = Math.min(0.58, (speed / rate) * stance);
+      const stroke =
+        Math.min(
+          0.63,
+          (speed * stance) / (rate * Math.max(0.25, blend) * 1.05),
+        ) *
+        (1 - 0.12 * lean * side);
       const travel = phase < stance ? u - 0.5 : 0.5 - u * u * (3 - 2 * u);
       const lift =
-        phase < stance ? 0 : Math.sin(u * Math.PI) * (0.119 + 0.096 * run);
+        phase < stance
+          ? 0
+          : Math.sin(u * Math.PI) ** 1.55 * (0.123 + 0.089 * run);
       // Let the shoulder blade slide with the stride to keep planted paws on the plane.
       const reach =
-        travel * stroke * grounded + (front ? -0.148 : 0.16) * flight;
+        travel * stroke * grounded +
+        (front
+          ? -0.16 + 0.13 * Math.tanh(vertical * 0.46)
+          : 0.12 + 0.105 * Math.tanh(vertical * 0.5)) *
+          flight;
       upper.position.z = (front ? -0.235 : 0.248) + reach * 0.32;
       const dz = reach * 0.68;
+      // Project each paw independently onto the terrain after body pitch and roll.
+      let rise = 0;
+      if (groundOffset && flight < 0.95) {
+        sample
+          .set(upper.position.x, 0.057, upper.position.z + dz)
+          .applyQuaternion(frame.quaternion);
+        rise =
+          T.MathUtils.clamp(
+            groundOffset(sample.x * 0.9, -sample.z * 1.05) - sample.y + 0.057,
+            -0.11,
+            0.145,
+          ) * grounded;
+      }
+      const liftY =
+        rise +
+        lift * blend * grounded +
+        flight * (0.164 + (front ? 1 : -1) * 0.026 * Math.tanh(vertical));
       const dy = Math.min(
-        hip - 0.057 - lift * blend * grounded - 0.164 * flight,
+        hip - 0.057 - liftY,
         Math.sqrt((a + b - 0.002) ** 2 - dz * dz),
       );
       const d = Math.min(a + b - 0.001, Math.max(0.072, Math.hypot(dy, dz)));
@@ -351,7 +432,7 @@ export function dog() {
       const pivot =
         Math.atan2(-dz, dy) -
         Math.atan2(b * Math.sin(knee), a + b * Math.cos(knee));
-      upper.position.y = dy + 0.057 + lift * blend * grounded + 0.164 * flight;
+      upper.position.y = dy + 0.057 + liftY;
       upper.rotation.x = pivot;
       lower.rotation.x = knee;
       paw.rotation.x =

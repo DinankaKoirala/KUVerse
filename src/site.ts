@@ -1,3 +1,4 @@
+import { stairways } from "./stairs.ts";
 import { terrainGrid } from "./terrain.ts";
 import {
   inside,
@@ -31,7 +32,8 @@ export const lamps: P[] = [
   ...[14, 36, 55, 74].map((x) => [x, x * 0.066 - 2.8] as P),
 ];
 export function createSite(w: Blueprint) {
-  const terrain = terrainGrid(w.buildings),
+  const terrain = terrainGrid(w.buildings, w.roads),
+    stairs = stairways(w.roads, terrain),
     blocks = w.buildings.map(terrain.anchor);
   const boxes = blocks.map((b) => {
     const ring = b.rings[0],
@@ -63,6 +65,8 @@ export function createSite(w: Blueprint) {
   }
   const admin = blocks.find((b) => b.id === "ku-1");
   function height(x: number, z: number) {
+    const step = stairs.sample(x, z);
+    if (step !== undefined) return step;
     const y = terrain.height(x, z),
       u = x - plaza[0],
       v = z - plaza[1],
@@ -194,6 +198,7 @@ export function createSite(w: Blueprint) {
       inside(x, z, w.boundary) &&
       !nearRing(x, z, w.boundary, margin) &&
       !block(x, z, margin) &&
+      !stairs.blocked(x, z, margin) &&
       !nearby(x, z, margin) &&
       !obstacles.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + margin) &&
       !lakes.some((l) => inside(x, z, l.rings[0]))
@@ -213,6 +218,6 @@ export function createSite(w: Blueprint) {
     }
     return length;
   }
-  return { terrain, height, raycast, clear, blocks, trees, plan: w };
+  return { terrain, stairs, height, raycast, clear, blocks, trees, plan: w };
 }
 export type Surface = ReturnType<typeof createSite>;

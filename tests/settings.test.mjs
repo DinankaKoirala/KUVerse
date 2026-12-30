@@ -17,6 +17,7 @@ const {
   command,
   defaults,
   presets,
+  population,
   validateSettings,
 } = await import("../src/settings.ts");
 
@@ -89,8 +90,7 @@ test("commands change supported settings and reject unknown or malformed command
   command("/renderdistance 80");
   assert.equal(useSettings.getState().distance, 80);
   const before = { ...useSettings.getState() };
-  assert.match(command("/npc off"), /already disabled/);
-  assert.match(command("/npc count 10"), /Usage/);
+  assert.match(command("/npc count 31"), /Usage/);
   assert.match(command("/resolution NaN"), /Usage/);
   assert.match(command("/graphics high extra"), /Usage/);
   assert.match(command("/eval alert(1)"), /Unknown/);
@@ -129,4 +129,24 @@ test("speed bounds, persistence and reset", () => {
   assert.equal(useSettings.getState().speed, 0.5);
   reset();
   assert.equal(useSettings.getState().speed, 1);
+});
+test("walkers are opt-in with preset limits, command control and persisted appearance", () => {
+  reset();
+  const n = () => population(useSettings.getState());
+  assert.equal(n(), 0);
+  command("/npc count 25");
+  assert.equal(n(), 25);
+  patch({ preset: "medium" });
+  assert.equal(n(), 10);
+  patch({ preset: "high" });
+  assert.equal(n(), 25);
+  command("/npc off");
+  assert.equal(n(), 0);
+  command("/npc on");
+  assert.equal(n(), 25);
+  patch({ preset: "potato" });
+  assert.equal(n(), 0);
+  patch({ coat: "sable", outfit: "trail" });
+  assert.equal(JSON.parse(values.get("kuverse.settings.v3")).coat, "sable");
+  reset();
 });

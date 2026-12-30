@@ -1,7 +1,13 @@
 import { create } from "zustand";
 
 export type Settings = {
+  atmosphere: boolean;
+  pbr: boolean;
   speed: number;
+  walkers: boolean;
+  count: number;
+  coat: "honey" | "sable" | "snow";
+  outfit: "campus" | "trail" | "denim";
   preset: "potato" | "low" | "medium" | "high" | "custom";
   character: "dog" | "aadi" | "maya";
   camera: "third" | "first" | "overhead";
@@ -57,7 +63,13 @@ export const presets: Record<Preset, Quality> = {
 };
 
 export const defaults: Settings = {
+  atmosphere: true,
+  pbr: true,
   speed: 1,
+  walkers: false,
+  count: 8,
+  coat: "honey",
+  outfit: "campus",
   preset: "low",
   character: "dog",
   camera: "third",
@@ -85,6 +97,8 @@ export function validateSettings(input: unknown): Partial<Settings> {
   const result: Partial<Settings> = {};
   const choices: Record<string, readonly string[]> = {
     preset: ["potato", "low", "medium", "high", "custom"],
+    coat: ["honey", "sable", "snow"],
+    outfit: ["campus", "trail", "denim"],
     character: ["dog", "aadi", "maya"],
     camera: ["third", "first", "overhead"],
     lighting: ["basic", "dynamic"],
@@ -95,7 +109,13 @@ export function validateSettings(input: unknown): Partial<Settings> {
     if (typeof source[key] === "string" && allowed.includes(source[key]))
       Object.assign(result, { [key]: source[key] });
   }
-  for (const key of ["auto", "stats"] as const) {
+  for (const key of [
+    "auto",
+    "stats",
+    "walkers",
+    "atmosphere",
+    "pbr",
+  ] as const) {
     if (typeof source[key] === "boolean") result[key] = source[key];
   }
   if (
@@ -107,10 +127,11 @@ export function validateSettings(input: unknown): Partial<Settings> {
     ["resolution", 0.4, 1],
     ["distance", 30, 500],
     ["speed", 0.5, 12],
+    ["count", 1, 30],
   ] as const) {
     const n = source[key];
     if (typeof n === "number" && Number.isFinite(n))
-      result[key] = clamp(n, min, max);
+      result[key] = clamp(key === "count" ? Math.round(n) : n, min, max);
   }
   return result;
 }
@@ -137,6 +158,11 @@ function loadSettings(): Settings {
   }
 }
 
+export function population(s: Settings) {
+  return !s.walkers || s.preset === "low" || s.preset === "potato"
+    ? 0
+    : Math.min(s.count, s.preset === "medium" ? 10 : 30);
+}
 export const useSettings = create<Settings>(() => loadSettings());
 
 useSettings.subscribe((settings) => {
@@ -150,7 +176,14 @@ useSettings.subscribe((settings) => {
 
 export function patch(partial: Partial<Settings>): void {
   const valid = validateSettings(partial);
+  if (
+    valid.walkers &&
+    !valid.preset &&
+    ["low", "potato"].includes(useSettings.getState().preset)
+  )
+    valid.preset = "custom";
   const selected = valid.preset;
+  if (selected === "low" || selected === "potato") valid.walkers = false;
   if (selected && selected !== "custom") {
     useSettings.setState({
       ...valid,
@@ -186,10 +219,20 @@ const handlers: Record<string, Handler> = {
     patch({ preset: value as Preset });
     return `Graphics: ${value}`;
   },
-  npc: (args) =>
-    args.length === 1 && args[0] === "off"
-      ? "NPCs are already disabled."
-      : invalid("/npc off"),
+  npc: (args) => {
+    if (args.length === 1 && ["on", "off"].includes(args[0]))
+      patch({ walkers: args[0] === "on" });
+    else if (
+      args.length === 2 &&
+      args[0] === "count" &&
+      /^\d+$/.test(args[1]) &&
+      Number(args[1]) >= 1 &&
+      Number(args[1]) <= 30
+    )
+      patch({ walkers: true, count: Number(args[1]) });
+    else return invalid("/npc on|off|count 1–30");
+    return "Active pedestrian limit: " + population(useSettings.getState());
+  },
   shadows: (args) => {
     if (args.length !== 1 || !["off", "low", "high"].includes(args[0]))
       return invalid("/shadows off|low|high");

@@ -33,6 +33,10 @@ async function replay(mobile) {
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && /shader|WebGL/i.test(msg.text()))
+      errors.push(msg.text().slice(0, 400));
+  });
   const frame = () =>
     page.locator(".scene").evaluate((el) => JSON.parse(el.dataset.frame));
   const press = async (name) => {
@@ -186,6 +190,26 @@ async function replay(mobile) {
     await press("medium");
     await press("Close");
     await wait("preset", "medium");
+    if (w.id === "grounds") {
+      for (const [key, label, value] of [
+        ["pbr", "2 · PBR surfaces", false],
+        ["atmosphere", "1 · Daylight and haze", false],
+        ["pbr", "2 · PBR surfaces", true],
+        ["atmosphere", "1 · Daylight and haze", true],
+      ]) {
+        await press("Settings");
+        const toggle = page.getByRole("checkbox", { name: label });
+        if (mobile) await toggle.tap();
+        else await toggle.click();
+        await press("Close");
+        await wait(key, value);
+      }
+      await press("Settings");
+      await press("potato");
+      await press("Close");
+      await wait("pbr", false);
+      await wait("atmosphere", false);
+    }
     await press("Settings");
     await press("Reset settings");
     await press("Close");

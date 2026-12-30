@@ -2,18 +2,39 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-export function avatar(maya: boolean) {
+export function avatar(maya: boolean, outfit = "campus") {
   const root = new T.Group(),
     body = new T.Group();
   root.add(body);
   const mat = new T.MeshLambertMaterial({ vertexColors: true });
   const skin = maya ? "#bb7047" : "#bd754b",
     hair = "#251c22",
-    jacket = maya ? "#27a99b" : "#ed6329",
-    trim = maya ? "#66dac1" : "#ff923c",
+    jacket =
+      outfit === "trail"
+        ? "#566947"
+        : outfit === "denim"
+          ? "#345573"
+          : maya
+            ? "#27a99b"
+            : "#ed6329",
+    trim =
+      outfit === "trail"
+        ? "#ab9b5b"
+        : outfit === "denim"
+          ? "#7895a7"
+          : maya
+            ? "#66dac1"
+            : "#ff923c",
     denim = maya ? "#322f4c" : "#243046",
     shoe = "#fdf6df",
-    bag = maya ? "#923e33" : "#213853",
+    bag =
+      outfit === "trail"
+        ? "#814934"
+        : outfit === "denim"
+          ? "#342d33"
+          : maya
+            ? "#923e33"
+            : "#213853",
     pocket = maya ? "#c35a3c" : "#345479";
   let parts: T.BufferGeometry[] = [];
   function shape(
@@ -89,6 +110,17 @@ export function avatar(maya: boolean) {
   shape(0, 1.177, 0.386, 0.092, 0.076, 0.012, "#da985c", 0.01, 0, 0.785);
   for (const i of [-1, 1])
     shape(i * 0.216, 0.951, 0.265, 0.051, 0.153, 0.15, pocket, 0.024);
+  if (outfit === "trail") {
+    shape(0, 1.856, -0.005, 0.49, 0.164, 0.443, jacket, 0.074);
+    shape(0, 1.813, -0.233, 0.425, 0.034, 0.24, trim, 0.014, 0.12);
+    shape(-0.25, 0.99, 0.247, 0.096, 0.286, 0.105, "#a2afad", 0.035);
+  } else if (outfit === "denim") {
+    for (const sign of [-1, 1]) {
+      shape(sign * 0.09, 1.58, -0.236, 0.15, 0.091, 0.02, "#25313a", 0.01);
+      shape(sign * 0.09, 1.59, -0.249, 0.12, 0.05, 0.01, "#506976", 0.004);
+    }
+    shape(0, 1.59, -0.235, 0.06, 0.02, 0.02, hair);
+  }
   join(body);
   const limbs = [-1, 1].map((i) => {
     shape(0, -0.154, 0, 0.209, 0.423, 0.237, denim, 0.066);

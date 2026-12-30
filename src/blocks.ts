@@ -317,6 +317,18 @@ export function blockModel(b: Batch, block: Building, lod: number) {
       }
       const shade = ringNo ? 0.76 : 0.98 + 0.035 * hash(i + id);
       panel(len / 2, h / 2, len, h, 0, wallColor, shade);
+      if (!lod && !ringNo && len > 9 && !light) {
+        b.tube(
+          at(0.35, 0.1, 0.18),
+          at(0.35, h, 0.18),
+          0.079,
+          0.079,
+          "#c2c4bc",
+          8,
+        );
+        for (let y = 0.6; y < h; y += 2.8)
+          bar(0.35, y, 0.21, 0.055, 0.14, 0.28, iron);
+      }
       const front =
         !ringNo &&
         (mainEdge === i ||

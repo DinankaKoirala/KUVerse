@@ -1,6 +1,6 @@
-# KUVerse 0.5
+# KUVerse · Batch 6
 
-**[Play KUVerse in your browser](https://dinankakoirala.github.io/KUVerse/)**
+**[Published release on GitHub Pages](https://dinankakoirala.github.io/KUVerse/)**
 
 Explore Kathmandu University in Dhulikhel as a dog, switch to a human, or race the clock on two campus routes.
 
@@ -21,7 +21,19 @@ Pick **Free roam** to explore as the dog. Try **M → KU Library** to see the co
 
 On touchscreens, use the left stick, drag the view and tap the run and jump controls. Landscape gives the map more room. Scroll the destination list for additional stops.
 
-A numbered pin or place name moves you directly to one of 13 destinations. To pick another spot, click open ground and select **Teleport here**. Zoom in for more precision. Teleporting ends the current attempt and starts free roam. Only runs completed at 1× qualify for best times. Browser storage remembers your selected character and settings when available. Reset settings restores the dog and 1× speed.
+A numbered pin or place name moves you directly to one of 14 destinations. To pick another spot, click open ground and select **Teleport here**. Zoom in for more precision. Teleporting ends the current attempt and starts free roam. Only runs completed at 1× qualify for best times. Browser storage remembers your selected character and settings when available. Reset settings restores the dog and 1× speed.
+
+## Preview the visual changes
+
+Open **dist/Play KUVerse.html** from this folder for the local preview. The published link runs the same build after deployment. Select Free roam, open Settings and keep Low, Medium or High selected. The two graphics switches persist locally.
+
+1. Disable both switches for the previous lighting and Lambert shading.
+2. Enable **1 · Daylight and haze** for the daylight panorama, directional sunlight and atmospheric depth.
+3. Enable **2 · PBR surfaces** for roughness, surface relief and material occlusion on roads, ground, roofs, masonry and stairs. This also works independently.
+
+Potato overrides both switches. Open **M → Field steps** and walk straight ahead to try the climb. The map gives the paths, and the interpolated terrain determines approximate stair dimensions. See [rendering notes](docs/VISUALS.md) for details.
+
+Use C for dog coats and human outfits. Campus pedestrians are optional in Settings. Low and Potato start without pedestrians. Turning them on in those presets selects Custom. Medium caps them at 10 and High at 30.
 
 ## Map and models
 
@@ -61,5 +73,6 @@ $env:KUVERSE_URL = "https://dinankakoirala.github.io/KUVerse/"
 npm.cmd run replay
 Remove-Item Env:KUVERSE_URL
 ```
+
 
 

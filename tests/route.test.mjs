@@ -44,7 +44,7 @@ test("all architectural detail levels have finite geometry and vertex colors", (
 });
 test("all destinations land on terrain and unsafe teleports leave the player in place", () => {
   const phy = createPhysics(site, worlds.grounds.route[0]);
-  assert.equal(places.length, 13);
+  assert.equal(places.length, 14);
   for (const {
     name,
     pos: [x, z],
@@ -97,4 +97,36 @@ test("Administration entrance has seven walkable treads", () => {
   }
   assert.equal(rise.size, 7);
   assert.ok(p.z < -159.85 && p.z > -160);
+});
+test("Every mapped stairway has a stone deck and can be walked both ways", () => {
+  const { runs, draw, cutMesh } = site.stairs;
+  assert.deepEqual(
+    new Set(runs.map((s) => s.road)),
+    new Set(data.roads.filter((r) => r.name === "Steps").map((r) => r.id)),
+  );
+  const b = new Batch();
+  draw(b);
+  assert.ok(b.positions.length > 1000 && b.positions.every(Number.isFinite));
+  const mesh = cutMesh();
+  assert.ok(mesh.vertices.every(Number.isFinite));
+  assert.ok(mesh.indices.every((i) => 3 * i < mesh.vertices.length));
+  for (const r of runs) {
+    for (const tread of r.treads) {
+      const t = (tread.start + tread.end) / 2;
+      assert.equal(site.height(r.x + t * r.dx, r.z + t * r.dz), tread.y);
+    }
+    for (const dir of [-1, 1]) {
+      const t = dir > 0 ? -0.22 : r.length + 0.22;
+      const phy = createPhysics(site, [r.x + t * r.dx, r.z + t * r.dz]);
+      let p;
+      for (let i = 0; i < Math.ceil((60 * (r.length + 0.45)) / 2.8); i++)
+        p = phy.step(dir * 2.8 * r.dx, dir * 2.8 * r.dz, false);
+      assert.ok(
+        Math.abs(
+          (p.x - r.x) * r.dx + (p.z - r.z) * r.dz - (dir > 0 ? r.length : 0),
+        ) < 0.5,
+        r.road,
+      );
+    }
+  }
 });

@@ -96,7 +96,10 @@ function Options({
   home: () => void;
 }) {
   const s = useSettings();
-  const toggle = (label: string, k: "auto" | "stats") => (
+  const toggle = (
+    label: string,
+    k: "auto" | "stats" | "walkers" | "atmosphere" | "pbr",
+  ) => (
     <label>
       {label}
       <input
@@ -108,7 +111,7 @@ function Options({
   );
   const slider = (
     label: string,
-    k: "distance" | "resolution",
+    k: "distance" | "resolution" | "count",
     min: number,
     max: number,
     step: number,
@@ -166,6 +169,23 @@ function Options({
           </button>
         ))}
       </div>
+      {s.preset === "potato" ? (
+        <p>Potato uses basic lighting and surfaces.</p>
+      ) : (
+        <>
+          {toggle("1 · Daylight and haze", "atmosphere")}
+          {toggle("2 · PBR surfaces", "pbr")}
+        </>
+      )}
+      {toggle("Campus pedestrians", "walkers")}
+      {s.walkers && (
+        <>
+          {slider("Pedestrian limit", "count", 1, 30, 1, "")}{" "}
+          {s.preset === "medium" && s.count > 10 && (
+            <p>Medium shows up to 10 pedestrians.</p>
+          )}
+        </>
+      )}
       {toggle("Auto quality", "auto")}
       {toggle("Performance stats", "stats")}
       {select("Frame limit", "fpsLimit", [30, 45, 60, 0])}
@@ -570,7 +590,7 @@ function App() {
           <br />
           {s.fps} FPS · {s.calls} calls · {s.triangles.toLocaleString()} tris
           <br />
-          {s.chunks} visible sections
+          {s.chunks} visible sections · {s.npcs} pedestrians
           <br />
           {(s.scale * 100).toFixed()}% scale ·{" "}
           {s.heap ? Math.round(s.heap / 1048576) + " MB heap" : "heap n/a"}
@@ -666,7 +686,42 @@ function App() {
                 </div>
               </>
             )}
-            {panel === "Character" && <SpeedControl />}
+            {panel === "Character" && (
+              <>
+                {settings.character === "dog" ? (
+                  <>
+                    <h3>Dog coat</h3>
+                    <div className="choices">
+                      {(["honey", "sable", "snow"] as const).map((coat) => (
+                        <button
+                          key={coat}
+                          aria-pressed={settings.coat === coat}
+                          onClick={() => patch({ coat })}
+                        >
+                          {coat}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h3>Outfit</h3>
+                    <div className="choices">
+                      {(["campus", "trail", "denim"] as const).map((outfit) => (
+                        <button
+                          key={outfit}
+                          aria-pressed={settings.outfit === outfit}
+                          onClick={() => patch({ outfit })}
+                        >
+                          {outfit}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                <SpeedControl />
+              </>
+            )}
             {panel === "Settings" && (
               <Options
                 open={open}

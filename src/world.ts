@@ -1,3 +1,5 @@
+import { daylight } from "./daylight";
+import { microSurface, physical } from "./surfaces";
 import * as T from "three";
 import { Batch } from "./batch";
 import { library, amphitheatre } from "./library";
@@ -7,12 +9,14 @@ import { ground } from "./ground";
 import { forest } from "./trees";
 import type { Blueprint, Area } from "./types";
 type Stage = (value: number, label: string) => Promise<void>;
-function masonry() {
+function masonry(feet: T.IUniform<T.Vector4>, axes: T.IUniform<T.Vector4>) {
   const mat = new T.MeshLambertMaterial({
     vertexColors: true,
     side: T.DoubleSide,
   });
   mat.onBeforeCompile = (s) => {
+    s.uniforms.feet = feet;
+    s.uniforms.axes = axes;
     s.vertexShader =
       "varying vec3 modelPoint;\n" +
       s.vertexShader.replace(
@@ -20,7 +24,7 @@ function masonry() {
         "#include <begin_vertex>\nmodelPoint=position;",
       );
     s.fragmentShader =
-      "varying vec3 modelPoint;\n" +
+      "uniform vec4 feet,axes;varying vec3 modelPoint;\n" +
       s.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -35,6 +39,14 @@ function masonry() {
  float joints=1.-smoothstep(.0,.075,min(min(brick.x,1.-brick.x)*3.,min(brick.y,1.-brick.y)));
  diffuseColor.rgb*=1.+isBrick*detail*(variation-.5)*.26;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.28,.20),detail*joints*isBrick*.56);
+ if(abs(n.y)>.55 && diffuseColor.b>diffuseColor.r && diffuseColor.r<.25){
+ vec2 tile=modelPoint.xz*vec2(3.,4.);
+ float patina=fract(sin(dot(floor(tile),vec2(17.23,42.11)))*3451.);
+ diffuseColor.rgb*=.85+.45*patina;
+ }
+ vec3 contact=modelPoint-feet.xyz;
+ vec2 projected=vec2(dot(contact.xz,axes.xy),dot(contact.xz,axes.zw));
+ diffuseColor.rgb*=1.-feet.w*exp(-dot(projected,projected))*max(0.,1.-abs(contact.y));
  float glass=step(diffuseColor.r*1.35,diffuseColor.b)*step(diffuseColor.r,.17);
  diffuseColor.rgb+=glass*vec3(.029,.052,.064)*smoothstep(.06,.9,fract(p.y*.312));
  `,
@@ -58,10 +70,20 @@ export async function campus(
   const small =
     matchMedia("(pointer:coarse)").matches ||
     renderer.capabilities.maxTextureSize < 5120;
-  const { feet, axes } = ground(scene, site, small);
+  const paving = ground(scene, site, small),
+    { feet, axes } = paving;
+  const day = daylight(),
+    noise = microSurface();
+  scene.add(day.probe, day.sky);
+  const pavingPBR = physical(paving.material, noise, true);
+  const surfaces: T.Mesh[] = [];
   await stage(52, "Preparing the academic blocks");
-  const mat = masonry(),
+  const mat = masonry(feet, axes),
     props = new Batch();
+  const facade = physical(mat, noise, false);
+  let pbr = false;
+  // Install the fog hook once on each shader, including the cheap fallback.
+  for (const m of [mat, paving.material]) day.haze(m);
   const models = site.blocks.map((block) => {
     const ring = block.rings[0],
       bounds = new T.Box3();
@@ -89,7 +111,8 @@ export async function campus(
               v = block.bottomY - 0.24;
             batch.quad([x, u, z], [a, u, b], [a, v, b], [x, v, z], "#71685b");
           });
-        const obj = batch.mesh(mat);
+        const obj = batch.mesh(pbr ? facade : mat);
+        surfaces.push(obj);
         obj.castShadow = lod < 2;
         obj.name = block.name || block.id;
         scene.add(obj);
@@ -114,6 +137,10 @@ export async function campus(
     props.tube([x, h + 4, z], [x, h + 4.2, z], 0.07, 0.22, "#353e44");
     props.ball(x, h + 4.33, z, 0.23, 0.24, 0.23, "#ffefd2");
   }
+  props.tube([x, y + 0.47, z], [x, y + 1.65, z], 1.18, 0.38, "#645c52", 11);
+  props.tube([x, y + 1.63, z], [x, y + 1.88, z], 0.41, 0.87, "#494741", 16);
+  props.tube([x, y + 1.88, z], [x, y + 2.2, z], 0.38, 0.64, "#716960", 16);
+  props.ball(x, y + 2.41, z, 0.36, 0.52, 0.36, "#4f4841");
   // The covered walks on both sides of the lawn follow the sheet's courtyard.
   const quadY = site.height(86, -124);
   for (const a of [69.9, 105]) {
@@ -145,30 +172,35 @@ export async function campus(
       props.box(cx + 3.66 * k, gy + 1.2, cz, 0.12, 2.52, 0.12, "#f2eee2");
     props.box(cx, gy + 2.44, cz, 7.45, 0.13, 0.13, "#efedde");
   }
-  scene.add(props.mesh(mat));
+  site.stairs.draw(props);
+  const fixtures = props.mesh(mat);
+  surfaces.push(fixtures);
+  scene.add(fixtures);
   await stage(68, "Growing the campus canopy");
-  forest(scene, site);
-  const horizon = new T.Mesh(
-    new T.SphereGeometry(660, 32, 18),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      vertexShader:
-        "varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `varying float h;
- void main(){
- vec3 c=mix(vec3(.77,.829,.862),vec3(.124,.375,.697),smoothstep(-.02,.58,h));
- c=mix(c,vec3(.40,.51,.54),smoothstep(.025,.83,-h));
- gl_FragColor=vec4(c,1.);
- #include <colorspace_fragment>
- }`,
-    }),
-  );
-  scene.add(horizon);
+  day.haze(forest(scene, site));
+  const horizon = day.sky;
+  function passes(light: boolean, physicalSurfaces: boolean) {
+    day.enabled.value = Number(light);
+    day.probe.intensity = light ? 1.09 : 0;
+    if (physicalSurfaces !== pbr) {
+      pbr = physicalSurfaces;
+      for (const mesh of surfaces) mesh.material = pbr ? facade : mat;
+      const road: T.Mesh = paving.mesh;
+      road.material = pbr ? pavingPBR : paving.material;
+    }
+  }
   const frustum = new T.Frustum(),
     projection = new T.Matrix4();
   return {
     surface: site,
+    passes,
+    dispose() {
+      for (const mesh of surfaces) mesh.geometry.dispose();
+      for (const m of [mat, paving.material, facade, pavingPBR]) m.dispose();
+      day.map.dispose();
+      noise.dispose();
+      paving.grain.dispose();
+    },
     update(
       camera: T.PerspectiveCamera,
       at: T.Vector3,

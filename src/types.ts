@@ -37,6 +37,7 @@ export const places: Place[] = [
   { name: "Girls’ hostel", pos: [127, 9], look: [148, 9] },
   { name: "Science Block", pos: [127, -76], look: [159, -78] },
   { name: "Basketball court", pos: [-125, -11], look: [-128, -26] },
+  { name: "Field steps", pos: [-40, 5.9], look: [-5, 7.72] },
 ];
 export type World = {
   id: Area;

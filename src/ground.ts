@@ -2,7 +2,8 @@ import * as T from "three";
 import { random, type P } from "./types.ts";
 import type { Surface } from "./site.ts";
 export function ground(scene: T.Scene, site: Surface, small: boolean) {
-  const { plan: w, terrain, trees, blocks } = site;
+  const { plan: w, trees, blocks } = site;
+  const terrain = site.stairs.cutMesh();
   const tex = document.createElement("canvas");
   const x = -325,
     z = -280,
@@ -85,7 +86,7 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
       a,
       b,
       width + (width >= 4 ? 3.32 : 0.4),
-      width >= 4 ? "#d6c3a6" : "#b49970",
+      width >= 4 ? "#ad9985" : "#b49970",
     );
     if (width >= 4) stroke(a, b, width + 3.32, "#b19e83", 0, [0.054, 1.36]);
   }
@@ -104,35 +105,17 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
         stroke(a, b, 0.04, "#bb8861");
       }
     }
-  for (const {
-    line: [a, b],
-    width,
-  } of list)
-    if (width >= 4) stroke(a, b, width, "#777470");
-  for (const {
-    line: [p, q],
-    width,
-  } of list)
-    if (width >= 4) {
-      const a = p[1] < q[1] ? q : p,
-        b = a === q ? p : q;
-      stroke(a, b, 0.075, "#c6b78c", 0, [2.44, 3.04]);
-      for (const side of [-1, 1]) {
-        const length = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        const inset = (p: P, t: P): P =>
-          side === 1 && Math.hypot(...p) < 0.5
-            ? [
-                p[0] + ((t[0] - p[0]) * 2.15) / length,
-                p[1] + ((t[1] - p[1]) * 2.15) / length,
-              ]
-            : p;
-        const s = inset(a, b),
-          t = inset(b, a);
-        stroke(s, t, 0.135, "#d8d2bd", side * (width / 2 - 0.22));
-        stroke(s, t, 0.274, "#574e48", side * (width / 2 + 0.13));
-        stroke(s, t, 0.275, "#f8ebd5", side * (width / 2 + 0.13), [1.18, 1.18]);
-      }
-    }
+  // Unmarked campus asphalt with continuous stone gutters.
+  for (const [margin, col] of [
+    [0.56, "#a49b89"],
+    [0.28, "#504b43"],
+    [0, "#747271"],
+  ] as const)
+    for (const {
+      line: [a, b],
+      width,
+    } of list)
+      if (width >= 4) stroke(a, b, width + margin, col);
   // Painted pitch and court follow the mapped playing surfaces.
   for (const area of w.cover.filter(
     (f) => f.kind === "field" || f.kind === "court",
@@ -260,5 +243,5 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
   const mesh = new T.Mesh(geo, material);
   mesh.receiveShadow = true;
   scene.add(mesh);
-  return { feet, axes };
+  return { feet, axes, mesh, material, grain };
 }

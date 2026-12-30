@@ -6,7 +6,8 @@ import { avatar } from "./avatar";
 import { controls } from "./input";
 import { campus } from "./world";
 import { createPhysics } from "./physics";
-import { useSettings } from "./settings";
+import { pedestrians } from "./pedestrians";
+import { useSettings, population } from "./settings";
 import type { Stats, World, Player, Place } from "./types";
 export async function start(
   canvas: HTMLCanvasElement,
@@ -65,9 +66,11 @@ export async function start(
   await stage(81, "Preparing characters");
   const get = (s: string) => document.getElementById(s)!;
   const input = controls(canvas, get("stick"), get("run"), get("jump"));
-  const pup = dog(),
-    aadi = avatar(false),
-    maya = avatar(true);
+  const crowd = pedestrians(scene, campusView.surface);
+  let current = useSettings.getState();
+  let pup = dog(current.coat),
+    aadi = avatar(false, current.outfit),
+    maya = avatar(true, current.outfit);
   scene.add(aadi.root, maya.root, pup.root);
   let last = 0,
     frame = 0,
@@ -82,8 +85,7 @@ export async function start(
     penalty = 0,
     slow = 0,
     fast = 0;
-  let current = useSettings.getState(),
-    effective = { ...current },
+  let effective = { ...current },
     heading = yaw + (current.character === "dog" ? 2.92 : 0);
   let prev = { x: p.x, y: p.y, z: p.z },
     now = { ...prev };
@@ -109,6 +111,8 @@ export async function start(
   };
   function configure() {
     effective = { ...current };
+    crowd.setCount(population(current));
+    stats.npcs = 0;
     effective.resolution = Math.max(
       0.4,
       current.resolution - Math.min(penalty, 2) * 0.1,
@@ -117,13 +121,45 @@ export async function start(
     if (penalty > 4)
       effective.distance = Math.max(30, effective.distance * 0.7);
     renderer.shadowMap.enabled = sun.castShadow = effective.shadows !== "off";
-    sun.intensity = effective.lighting === "dynamic" ? 2.16 : 1.89;
+    const light = effective.atmosphere && effective.preset !== "potato";
+    campusView.passes(light, effective.pbr && effective.preset !== "potato");
+    hemi.intensity = light ? 0 : 1.72;
+    sun.intensity = light
+      ? effective.lighting === "dynamic"
+        ? 2.56
+        : 2.27
+      : effective.lighting === "dynamic"
+        ? 2.16
+        : 1.89;
+    sun.color.set(light ? "#ffebcd" : "#fff1da");
+    sun.shadow.radius = light ? 2.35 : 1;
+    const size = effective.shadows === "high" ? 2048 : 1536;
+    if (sun.shadow.mapSize.x !== size) {
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      sun.shadow.mapSize.setScalar(size);
+    }
+    fog.color.set(light ? "#d2e1eb" : "#e2e9ed");
     fog.far = effective.distance;
     fog.near = effective.distance * 0.65;
     stats.scale = effective.resolution;
   }
   configure();
   const unsub = useSettings.subscribe((s) => {
+    if (s.coat !== current.coat) {
+      scene.remove(pup.root);
+      pup.dispose();
+      pup = dog(s.coat);
+      scene.add(pup.root);
+    }
+    if (s.outfit !== current.outfit) {
+      scene.remove(aadi.root, maya.root);
+      aadi.dispose();
+      maya.dispose();
+      aadi = avatar(false, s.outfit);
+      maya = avatar(true, s.outfit);
+      scene.add(aadi.root, maya.root);
+    }
     current = s;
     penalty = slow = fast = 0;
     configure();
@@ -152,6 +188,7 @@ export async function start(
     lastY = p.y,
     velocity = 0,
     gaitSpeed = 0;
+  let priorHeading = heading;
   let oldX = p.x,
     oldZ = p.z;
 
@@ -265,9 +302,12 @@ export async function start(
       : first
         ? 0
         : (canine ? 4.95 : 6.2) * zoom;
+    const stairsY = campusView.surface.stairs.sample(p.x, p.z, true);
+    const eyeY = stairsY !== undefined && p.y - ground < 0.18 ? stairsY : p.y;
     aim.set(
       p.x,
-      p.y + (first ? (canine ? 0.865 : 1.59) : over ? 1 : canine ? 1.24 : 1.87),
+      eyeY +
+        (first ? (canine ? 0.865 : 1.59) : over ? 1 : canine ? 1.24 : 1.87),
       p.z,
     );
     cam
@@ -342,6 +382,8 @@ export async function start(
     const slope = (u: number, v: number) =>
       terrain.height(p.x + u * 0.5, p.z + v * 0.5) -
       terrain.height(p.x - u * 0.5, p.z - v * 0.5);
+    const delta = heading - priorHeading;
+    priorHeading = heading;
     player.move(
       seconds,
       gaitSpeed,
@@ -350,6 +392,12 @@ export async function start(
       velocity,
       slope(fx, fz),
       slope(-fz, fx),
+      Math.atan2(Math.sin(delta), Math.cos(delta)) / Math.max(0.01, seconds),
+      (side: number, forward: number) =>
+        terrain.height(
+          p.x + fx * forward - fz * side,
+          p.z + fz * forward + fx * side,
+        ) - ground,
     );
     sun.position.set(p.x - 38, ground + 57, p.z - 27);
     sun.target.position.set(p.x, ground, p.z);
@@ -392,6 +440,7 @@ export async function start(
         off ? (right ? "-90deg" : "90deg") : "0deg",
       );
     }
+    if (population(current)) stats.npcs = crowd.update(seconds, p.x, p.z);
     renderer.render(scene, camera);
     stats.calls = renderer.info.render.calls;
     stats.triangles = renderer.info.render.triangles;
@@ -435,6 +484,8 @@ export async function start(
         renders,
         peakCalls,
         peakTriangles,
+        atmosphere: effective.atmosphere && effective.preset !== "potato",
+        pbr: effective.pbr && effective.preset !== "potato",
         multiplier: current.speed,
         recordable,
         character: current.character,
@@ -474,13 +525,18 @@ export async function start(
       oldX = p.x = x;
       oldZ = p.z = z;
       lastY = p.y = physics.floor();
-      p.yaw = heading = Math.atan2(dest.look[0] - x, z - dest.look[1]);
+      priorHeading =
+        p.yaw =
+        heading =
+          Math.atan2(dest.look[0] - x, z - dest.look[1]);
       p.pitch =
-        dest.name === "Administration"
-          ? -0.085
-          : dest.name === "Civil Block" || dest.name.includes("hostel")
-            ? -0.018
-            : 0.085;
+        dest.name === "Field steps"
+          ? -0.112
+          : dest.name === "Administration"
+            ? -0.085
+            : dest.name === "Civil Block" || dest.name.includes("hostel")
+              ? -0.018
+              : 0.085;
       p.speed = 0;
       marker.hidden = true;
       prev = now = { x, y: p.y, z };
@@ -496,7 +552,7 @@ export async function start(
       started = false;
       gaitSpeed = 0;
       tilt = 0;
-      p.yaw = heading = yaw;
+      priorHeading = p.yaw = heading = yaw;
       p.pitch = 0.21;
       physics.teleport(...spawn);
       prev = now = { x: spawn[0], y: terrain.height(...spawn), z: spawn[1] };
@@ -504,6 +560,7 @@ export async function start(
     dispose() {
       cancelAnimationFrame(raf);
       unsub();
+      crowd.dispose();
       input.dispose();
       canvas.removeEventListener("wheel", scroll);
       document.removeEventListener("visibilitychange", clear);
@@ -516,6 +573,7 @@ export async function start(
         }
       });
 
+      campusView.dispose();
       sun.shadow.dispose();
       renderer.dispose();
     },

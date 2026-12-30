@@ -181,4 +181,5 @@ export function forest(scene: T.Scene, site: Surface) {
       new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
     ),
   );
+  return foliageMesh.material;
 }

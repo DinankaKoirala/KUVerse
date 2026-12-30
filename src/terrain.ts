@@ -1,3 +1,5 @@
+import { roadGrade } from "./roads.ts";
+import type { Road } from "./types.ts";
 import { inside, segment, type P, type Building } from "./types.ts";
 export const half = 400,
   step = 2.5,
@@ -78,7 +80,8 @@ export function surface(x: number, z: number) {
   h = lerp(h, 1515.35, 1 - smooth((Math.hypot(x - 94.16, z - 6.03) - 6) / 7));
   return h;
 }
-export function terrainGrid(blocks: Building[] = []) {
+export function terrainGrid(blocks: Building[] = [], roads: Road[] = []) {
+  const pave = roadGrade(roads);
   const pads = blocks.map((b) => {
     const ring = b.rings[0],
       xs = ring.map((p) => p[0]),
@@ -137,7 +140,7 @@ export function terrainGrid(blocks: Building[] = []) {
       const x = col * step - half,
         z = row * step - half,
         i = row * stride + col;
-      const h = grade(x, z) - datum;
+      const h = pave(x, z, grade(x, z) - datum);
       vertices.set([x, h, z], i * 3);
       if (row < cells && col < cells) {
         indices.set(
