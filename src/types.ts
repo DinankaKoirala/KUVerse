@@ -36,6 +36,7 @@ export const places: Place[] = [
   { name: "Block 8 · DOCE", pos: [104.5, -214.6], look: [112.85, -207.32] },
   { name: "Engineering", pos: [137, -154], look: [162, -166] },
   { name: "Football field", pos: [-44, -39], look: [-63, -62] },
+  { name: "Hall pool", pos: [-81, -133], look: [-96, -133] },
   { name: "Multipurpose Hall", pos: [-44, -101], look: [-40, -138] },
   { name: "Water garden", pos: [86, 6], look: [95, 6] },
   { name: "Boys’ hostel", pos: [-61, 40], look: [-97, 42] },

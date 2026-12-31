@@ -44,7 +44,7 @@ test("all architectural detail levels have finite geometry and vertex colors", (
 });
 test("all destinations land on terrain and unsafe teleports leave the player in place", () => {
   const phy = createPhysics(site, worlds.grounds.route[0]);
-  assert.equal(places.length, 19);
+  assert.equal(places.length, 20);
   for (const {
     name,
     pos: [x, z],

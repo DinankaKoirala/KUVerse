@@ -107,9 +107,9 @@ export function poolGarden(b: Batch, h: (x: number, z: number) => number) {
     );
   }
 }
-export function poolWater(level: number) {
+export function poolWater(level: number, outline: P[] = ring) {
   const b = new Batch();
-  b.flat([ring], level + 0.19, "#ffffff");
+  b.flat([outline], level + 0.19, "#ffffff");
   const material = new T.MeshLambertMaterial({ side: T.DoubleSide });
   const clock = { value: 0 };
   material.onBeforeCompile = (s) => {

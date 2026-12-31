@@ -121,6 +121,7 @@ export function terrainGrid(blocks: Building[] = [], roads: Road[] = []) {
       fade: number,
     ) => 1 - smooth(Math.max(0, x1 - x, x - x2, z1 - z, z - z2) / fade);
     h = lerp(h, 1481.2, rect(-109, -35, -98, 12, 7));
+    h = lerp(h, 1479.65, rect(-107, -85, -150, -116, 6));
     h = lerp(h, 1482, rect(-137, -115, -28, 6, 9));
     h = lerp(h, 1520.75, rect(67, 105, -162, -66, 13));
     // Keep the east block at lawn level. Spread the descent beyond the ring

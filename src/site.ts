@@ -272,7 +272,10 @@ export function createSite(w: Blueprint) {
       !nearRing(x, z, w.boundary, margin) &&
       !block(x, z, margin) &&
       !nearby(x, z, margin) &&
-      !lakes.some((l) => inside(x, z, l.rings[0]))
+      !lakes.some(
+        (l) =>
+          inside(x, z, l.rings[0]) || nearRing(x, z, l.rings[0], margin + 0.18),
+      )
     );
   }
   // Positive heights are landable surfaces. Infinity is reserved for boundaries,

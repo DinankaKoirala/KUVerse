@@ -89,7 +89,7 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
       a,
       b,
       width + (width >= 4 ? 3.32 : 0.4),
-      width >= 4 ? "#ad9985" : "#b49970",
+      width >= 4 ? "#c9c8bf" : "#b49970",
     );
     if (width >= 4) stroke(a, b, width + 3.32, "#b19e83", 0, [0.054, 1.36]);
   }
@@ -101,9 +101,18 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
     if (width < 4) {
       const path =
         name === "Garden walk" || name === "Steps" || name === "Courtyard";
+      if (name === "North foot track") {
+        stroke(a, b, width, "#e1dfd9");
+        continue;
+      }
       stroke(a, b, width, path ? "#977d67" : "#c8b592");
       if (path) {
-        stroke(a, b, width - 0.27, "#c5a184");
+        stroke(
+          a,
+          b,
+          width - 0.27,
+          name === "Courtyard" ? "#deded8" : "#c5a184",
+        );
         stroke(a, b, width - 0.27, "#ba805a", 0, [0.035, 0.67]);
         stroke(a, b, 0.04, "#bb8861");
       }
@@ -112,7 +121,7 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
   for (const [margin, col] of [
     [0.56, "#a49b89"],
     [0.28, "#504b43"],
-    [0, "#747271"],
+    [0, "#383a40"],
   ] as const)
     for (const {
       line: [a, b],
@@ -131,7 +140,7 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
   c.save();
   path(paving);
   c.clip();
-  c.fillStyle = "#c7bbad";
+  c.fillStyle = "#e2e2dc";
   c.fill();
   for (let z = -224; z < -202; z += 0.68)
     stroke([96, z], [118, z], 0.045, "#948778");

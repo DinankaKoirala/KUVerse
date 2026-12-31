@@ -1,3 +1,4 @@
+import { fence } from "./boundary";
 import { entrance8 } from "./block8.ts";
 import { approach } from "./administration";
 import { poolGarden, poolWater } from "./fountain";
@@ -181,6 +182,11 @@ export async function campus(
   approach(admin, site.terrain.height).draw(props);
   const pond = poolWater(site.terrain.height(84, -209));
   scene.add(pond.mesh);
+  const basin = w.cover.find((a) => a.id === "area-18")!.rings[0];
+  const swim = poolWater(site.terrain.height(-95, -133) - 0.1, basin);
+  scene.add(swim.mesh);
+  fence(props, w.boundary, site.terrain.height);
+  fence(props, basin, site.terrain.height, true);
   const districts = [
     { x: 110, z: -210, draw: entrance8 },
     { x: 84, z: -209, draw: poolGarden },
@@ -224,6 +230,8 @@ export async function campus(
     dispose() {
       for (const mesh of surfaces) mesh.geometry.dispose();
       for (const m of [mat, paving.material, facade, pavingPBR]) m.dispose();
+      swim.mesh.geometry.dispose();
+      swim.material.dispose();
       pond.mesh.geometry.dispose();
       pond.material.dispose();
       labels.material.map?.dispose();
@@ -243,6 +251,10 @@ export async function campus(
       lighting: string,
       shadows: string,
     ) {
+      swim.mesh.visible =
+        Math.hypot(camera.position.x + 95, camera.position.z + 133) <
+        range + 18;
+      swim.clock.value = performance.now() * 0.001;
       pond.mesh.visible =
         Math.hypot(camera.position.x - 84, camera.position.z + 209) <
         range + 14;
