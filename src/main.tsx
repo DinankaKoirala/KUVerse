@@ -1,3 +1,4 @@
+import { keys, matches } from "./shortcuts";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -58,6 +59,7 @@ function Compass({ yaw }: { yaw: number }) {
   );
 }
 function SpeedControl() {
+  const jumpHeight = useSettings((s) => s.jumpHeight);
   const speed = useSettings((s) => s.speed);
   return (
     <div className="speedControl">
@@ -84,7 +86,19 @@ function SpeedControl() {
           </button>
         ))}
       </div>
-      <p>Use + or − while playing. Best times count at 1× speed.</p>
+      <label>
+        Jump height <strong>{jumpHeight}×</strong>
+        <input
+          aria-label="Jump height"
+          type="range"
+          min="1"
+          max="8"
+          step=".5"
+          value={jumpHeight}
+          onChange={(e) => patch({ jumpHeight: +e.target.value })}
+        />
+      </label>
+      <p>Best times count at 1× speed and 1× jump height.</p>
     </div>
   );
 }
@@ -165,16 +179,16 @@ function Options({
             aria-pressed={s.preset === v}
             onClick={() => patch({ preset: v, auto: false })}
           >
-            {v}
+            {v === "potato" ? "Basic" : v}
           </button>
         ))}
       </div>
       {s.preset === "potato" ? (
-        <p>Potato uses basic lighting and surfaces.</p>
+        <p>Basic uses basic lighting and surfaces.</p>
       ) : (
         <>
-          {toggle("1 · Daylight and haze", "atmosphere")}
-          {toggle("2 · PBR surfaces", "pbr")}
+          {toggle("Daylight and haze", "atmosphere")}
+          {toggle("Detailed surfaces", "pbr")}
         </>
       )}
       {toggle("Campus pedestrians", "walkers")}
@@ -245,7 +259,9 @@ function Console() {
     </>
   );
 }
-const w = location.search.includes("library") ? worlds.library : worlds.grounds;
+const w = !location.search.includes("grounds")
+  ? worlds.library
+  : worlds.grounds;
 const other = w.id === "library" ? worlds.grounds : worlds.library;
 function swap() {
   const u = new URL(location.href);
@@ -261,7 +277,13 @@ function clock(value: number) {
     (Math.floor(value * 10) % 10)
   );
 }
+const portrait: Place = {
+  name: "Library portrait",
+  pos: [86.5, -122],
+  look: [86, -98],
+};
 function App() {
+  const [style, setStyle] = useState(1);
   const [destination, setDestination] = useState<Place>();
   const [error, setError] = useState("");
   const [intro, setIntro] = useState(true);
@@ -323,6 +345,11 @@ function App() {
       if (!active) return;
       shell.classList.add("done");
       panel.inert = false;
+      patch({ character: "dog", camera: "third" });
+      if (!location.search.includes("area=")) {
+        play(true);
+        engine.teleport(portrait);
+      }
       engine.pause(false);
       setTimeout(() => shell.remove(), motion ? 0 : 460);
     }
@@ -364,18 +391,18 @@ function App() {
         e.target instanceof HTMLSelectElement
       )
         return;
-      const target = (
-        { KeyM: "Map", KeyC: "Character", Backquote: "Console" } as Record<
-          string,
-          Panel
-        >
-      )[e.code];
+      const target =
+        e.code === "Backquote"
+          ? "Console"
+          : (["Map", "Character", "Settings"] as const).find((p) =>
+              matches(e.code, p),
+            );
       if (target) {
         e.preventDefault();
         open(panel === target ? null : target);
       }
-      if (!panel && e.code === "KeyV") nextCamera();
-      if (!panel && e.code === "KeyR") game.current?.respawn();
+      if (!panel && matches(e.code, "view")) nextCamera();
+      if (!panel && matches(e.code, "restart")) game.current?.respawn();
       if (
         !panel &&
         ["Equal", "Minus", "NumpadAdd", "NumpadSubtract"].includes(e.code)
@@ -401,11 +428,12 @@ function App() {
     <button
       className="icon glass"
       aria-label={label}
+      aria-keyshortcuts={key}
       title={label + (key ? " (" + key + ")" : "")}
       onClick={fn}
     >
       {node}
-      {key && <small>{key}</small>}
+      {key && <kbd>{key}</kbd>}
     </button>
   );
   const finished = p && p.checkpoint === w.route.length;
@@ -458,6 +486,16 @@ function App() {
               </button>
               <button onClick={() => play(true)}>Free roam</button>
             </div>
+            <button
+              className="location"
+              onClick={() => {
+                patch({ character: "student" });
+                play(true);
+              }}
+            >
+              <PawPrint />
+              Walk with dog
+            </button>
             <button className="location" onClick={swap}>
               <Layers size={17} /> Switch to {other.title}
             </button>
@@ -478,23 +516,62 @@ function App() {
           KU<span>Verse</span>
         </div>
         <div className="place">
+          <MapPin size={14} aria-hidden="true" />
           {(p &&
-            places.find((q) => Math.hypot(p.x - q.pos[0], p.z - q.pos[1]) < 8)
-              ?.name) ||
+            places.find((q) =>
+              q.name.startsWith("Block 8")
+                ? Math.hypot(p.x - 110, p.z + 211) < 12
+                : q.name === "Administration"
+                  ? Math.abs(p.x - 87.9) < 16 && p.z >= -185 && p.z <= -146
+                  : Math.hypot(p.x - q.pos[0], p.z - q.pos[1]) < 8,
+            )?.name) ||
             w.title}
         </div>
       </header>
-      <Compass yaw={p?.yaw || 0} />
+      {panel || intro ? (
+        <Compass yaw={p?.yaw || 0} />
+      ) : (
+        <div className="looks">
+          {(settings.character === "dog"
+            ? ["Classic", "Anime"]
+            : ["Classic", "Shino", "Fumi"]
+          ).map((label, id) => (
+            <button
+              key={id}
+              aria-pressed={
+                (settings.character === "dog" && style ? 1 : style) === id
+              }
+              onClick={() => {
+                game.current?.style(id);
+                setStyle(id);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+          {w.id === "library" && (
+            <button
+              title="Return to Library"
+              onClick={() => {
+                patch({ camera: "third" });
+                game.current?.teleport(portrait);
+              }}
+            >
+              <RotateCcw size={16} />
+            </button>
+          )}
+        </div>
+      )}
       <nav>
-        {icon("Change view", "V", <Video />, nextCamera)}
+        {icon("Change view", keys.view, <Video />, nextCamera)}
         {icon(
           "Character",
-          "C",
+          keys.Character,
           settings.character === "dog" ? <PawPrint /> : <UserRound />,
           () => open("Character"),
         )}
-        {icon("Map", "M", <MapIcon />, () => open("Map"))}
-        {icon("Settings", "", <Settings2 />, () => open("Settings"))}
+        {icon("Map", keys.Map, <MapIcon />, () => open("Map"))}
+        {icon("Settings", keys.Settings, <Settings2 />, () => open("Settings"))}
       </nav>
       {data && (
         <button
@@ -542,6 +619,7 @@ function App() {
         <button
           className="race glass"
           aria-label="Course"
+          title="Open map and routes"
           onClick={() => open("Map")}
         >
           <div className="courseTitle">
@@ -567,10 +645,12 @@ function App() {
         <button
           className="switch"
           aria-label="Speed"
+          title="Movement speed and jump height"
           onClick={() => open("Settings")}
         >
           <Footprints size={16} />
-          Speed · {settings.speed}×
+          {settings.speed}× <span className="divider" /> <ArrowUp size={16} />{" "}
+          {settings.jumpHeight}×
         </button>
       </div>
       {finished && p && (
@@ -606,7 +686,12 @@ function App() {
           >
             <div className="title">
               <h2>{panel === "Map" ? "Campus map" : panel}</h2>
-              <button aria-label="Close" onClick={() => open(null)}>
+              <button
+                aria-label="Close"
+                title="Close (Esc)"
+                onClick={() => open(null)}
+              >
+                <kbd>Esc</kbd>
                 <X />
               </button>
             </div>
@@ -669,7 +754,7 @@ function App() {
               <>
                 <h3>Choose your character</h3>
                 <div className="avatars">
-                  {(["dog", "aadi", "maya"] as const).map((id) => (
+                  {(["dog", "student"] as const).map((id) => (
                     <button
                       key={id}
                       aria-pressed={settings.character === id}
@@ -688,37 +773,10 @@ function App() {
             )}
             {panel === "Character" && (
               <>
-                {settings.character === "dog" ? (
-                  <>
-                    <h3>Dog coat</h3>
-                    <div className="choices">
-                      {(["honey", "sable", "snow"] as const).map((coat) => (
-                        <button
-                          key={coat}
-                          aria-pressed={settings.coat === coat}
-                          onClick={() => patch({ coat })}
-                        >
-                          {coat}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <h3>Outfit</h3>
-                    <div className="choices">
-                      {(["campus", "trail", "denim"] as const).map((outfit) => (
-                        <button
-                          key={outfit}
-                          aria-pressed={settings.outfit === outfit}
-                          onClick={() => patch({ outfit })}
-                        >
-                          {outfit}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
+                <p>
+                  Choose Student to walk with the German Shepherd. Choose Dog to
+                  explore on four paws.
+                </p>
                 <SpeedControl />
               </>
             )}

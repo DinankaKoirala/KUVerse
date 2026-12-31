@@ -1,4 +1,4 @@
-# KUVerse · Batch 6
+# KUVerse · Campus exploration
 
 **[Published release on GitHub Pages](https://dinankakoirala.github.io/KUVerse/)**
 
@@ -6,14 +6,14 @@ Explore Kathmandu University in Dhulikhel as a dog, switch to a human, or race t
 
 For offline play, build the project as described below and open **dist/Play KUVerse.html** directly in a browser that supports WebGL 2. This offline file includes the game, fonts, map and credits. No account, server or drone files are needed.
 
-Pick **Free roam** to explore as the dog. Try **M → KU Library** to see the courtyard, then **M → Amphitheatre** to see the opposite side. Pick **Start run** to follow gold markers up Campus climb. **Switch to KU Library** opens the shorter Library circuit on the same campus.
+Start as the dog outside KU Library. Press **M → Block 8 · DOCE** to visit the Computer Engineering entrance. Use **K** to adjust speed and jump height. Select **Restart course** from the map to race, or open **?area=grounds** for the Campus climb menu.
 
 | Control | Action |
 | --- | --- |
 | W A S D, Shift, Space | Move, sprint, jump |
 | Drag, left/right arrows, wheel | Look around, turn, zoom |
 | V | Cycle third person, first person and overhead |
-| C | Choose Dog, Aadi or Maya |
+| C | Switch between Dog and Student |
 | Speed or + / − | Adjust movement from 0.5× to 12× |
 | M or minimap | Open the topographic sheet, locate yourself, zoom and pan |
 | R | Reset the active course to its start |
@@ -21,7 +21,7 @@ Pick **Free roam** to explore as the dog. Try **M → KU Library** to see the co
 
 On touchscreens, use the left stick, drag the view and tap the run and jump controls. Landscape gives the map more room. Scroll the destination list for additional stops.
 
-A numbered pin or place name moves you directly to one of 14 destinations. To pick another spot, click open ground and select **Teleport here**. Zoom in for more precision. Teleporting ends the current attempt and starts free roam. Only runs completed at 1× qualify for best times. Browser storage remembers your selected character and settings when available. Reset settings restores the dog and 1× speed.
+A numbered pin or place name moves you directly to one of 19 destinations. To pick another spot, click open ground and select **Teleport here**. Zoom in for more precision. Teleporting ends the current attempt and starts free roam. Only runs completed at 1× speed and jump height qualify for best times. Browser storage remembers your movement and graphics settings when available. Reset settings restores the dog and 1× speed.
 
 ## Preview the visual changes
 
@@ -33,7 +33,7 @@ Open **dist/Play KUVerse.html** from this folder for the local preview. The publ
 
 Potato overrides both switches. Open **M → Field steps** and walk straight ahead to try the climb. The map gives the paths, and the interpolated terrain determines approximate stair dimensions. See [rendering notes](docs/VISUALS.md) for details.
 
-Use C for dog coats and human outfits. Campus pedestrians are optional in Settings. Low and Potato start without pedestrians. Turning them on in those presets selects Custom. Medium caps them at 10 and High at 30.
+Choose **C → Student** to play as Shino, Fumi or classic Matt with a German Shepherd companion. The dog follows your route, stops and idles with you. Press C to switch to direct control of the dog. The original Quaternius CC0 rigs are embedded in the offline game. Campus pedestrians are optional under Settings.
 
 ## Map and models
 

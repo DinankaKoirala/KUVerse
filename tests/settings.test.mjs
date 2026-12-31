@@ -34,8 +34,11 @@ test("defaults and reset are deterministic and persisted", () => {
   assert.equal(defaults.camera, "third");
   assert.equal(defaults.character, "dog");
   assert.equal(defaults.stats, false);
-  patch({ character: "maya", camera: "overhead", stats: true });
-  assert.equal(JSON.parse(values.get("kuverse.settings.v3")).character, "maya");
+  patch({ character: "student", camera: "overhead", stats: true });
+  assert.equal(
+    JSON.parse(values.get("kuverse.settings.v3")).character,
+    "student",
+  );
   reset();
   assert.deepEqual(useSettings.getState(), defaults);
 });
@@ -104,14 +107,14 @@ test("rehydration validates persisted data and recovers from malformed JSON", as
   values.set(
     "kuverse.settings.v3",
     JSON.stringify({
-      character: "maya",
+      character: "student",
       resolution: 999,
       camera: "invalid",
       stats: "yes",
     }),
   );
   const loaded = await import("../src/settings.ts?rehydration=valid");
-  assert.equal(loaded.useSettings.getState().character, "maya");
+  assert.equal(loaded.useSettings.getState().character, "student");
   assert.equal(loaded.useSettings.getState().resolution, 1);
   assert.equal(loaded.useSettings.getState().camera, "third");
   assert.equal(loaded.useSettings.getState().stats, false);
@@ -146,7 +149,10 @@ test("walkers are opt-in with preset limits, command control and persisted appea
   assert.equal(n(), 25);
   patch({ preset: "potato" });
   assert.equal(n(), 0);
-  patch({ coat: "sable", outfit: "trail" });
-  assert.equal(JSON.parse(values.get("kuverse.settings.v3")).coat, "sable");
+  patch({ character: "student" });
+  assert.equal(
+    JSON.parse(values.get("kuverse.settings.v3")).character,
+    "student",
+  );
   reset();
 });

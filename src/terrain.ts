@@ -1,3 +1,6 @@
+import { block8 } from "./block8.ts";
+import { entry } from "./administration.ts";
+import { terraceLift } from "./campusLayout.ts";
 import { roadGrade } from "./roads.ts";
 import type { Road } from "./types.ts";
 import { inside, segment, type P, type Building } from "./types.ts";
@@ -120,6 +123,15 @@ export function terrainGrid(blocks: Building[] = [], roads: Road[] = []) {
     h = lerp(h, 1481.2, rect(-109, -35, -98, 12, 7));
     h = lerp(h, 1482, rect(-137, -115, -28, 6, 9));
     h = lerp(h, 1520.75, rect(67, 105, -162, -66, 13));
+    // Keep the east block at lawn level. Spread the descent beyond the ring
+    // across the approach to the lower engineering and science blocks.
+    h = lerp(h, 1520.75, rect(101, 138, -147, -104, 18));
+    h = lerp(h, 1520.75, rect(99, 122, -105, -82, 13));
+    // Two turning landings split the east descent across four flights.
+    for (const turn of [-142, -102]) {
+      const d = Math.hypot(x - 158, z - turn);
+      if (d < 14) h = lerp(h, 1512.35, 1 - smooth((d - 3) / 11));
+    }
     // Continue the terrace across the Administration forecourt, blending to the road.
     h = lerp(h, 1520.75, rect(73, 103, -178, -156, 18));
     h = lerp(
@@ -128,6 +140,12 @@ export function terrainGrid(blocks: Building[] = [], roads: Road[] = []) {
       1 - smooth((Math.hypot(x - 86.27, z + 51.02) - 18) / 14),
     );
     h = lerp(h, 1515.35, 1 - smooth((Math.hypot(x - 94.16, z - 6.03) - 6) / 7));
+    // Raised TTC forecourt, with a shallow drainage fall toward the building.
+    // Blend into the contour surface before applying the uphill road profile.
+    h = lerp(h, 1512.65, rect(71, 97, -219, -198, 8));
+    const terrace = rect(3, 49, -266, -240, 11);
+    h = lerp(h, 1511.25 + 0.018 * (x - 16) - 0.009 * (z + 244), terrace);
+    h = lerp(h, 1511.15, rect(1, 21, -237, -199, 9));
     return h;
   }
 
@@ -140,8 +158,15 @@ export function terrainGrid(blocks: Building[] = [], roads: Road[] = []) {
       const x = col * step - half,
         z = row * step - half,
         i = row * stride + col;
-      const h = pave(x, z, grade(x, z) - datum);
-      vertices.set([x, h, z], i * 3);
+      const h = pave(x, z, grade(x, z) - datum) + terraceLift(x, z);
+      const front = 1 - smooth(Math.max(0, 75 - x, x - 101) / 7);
+      const pad = front * (1 - smooth(Math.max(0, -163 - z, z + 153) / 6));
+      const lower =
+        front * smooth((-z - 164) / 5) * (1 - smooth((-z - 173) / 4));
+      const adjusted = lerp(h, 1520.75 - datum, lower) + entry.rise * pad;
+      const apron =
+        1 - smooth(Math.max(0, 105 - x, x - 121, -222 - z, z + 201) / 8);
+      vertices.set([x, lerp(adjusted, block8.level, apron), z], i * 3);
       if (row < cells && col < cells) {
         indices.set(
           [i, i + stride, i + 1, i + 1, i + stride, i + stride + 1],

@@ -61,10 +61,24 @@ export function daylight() {
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { panorama: { value: map }, skyOn: enabled },
+      uniforms: {
+        anime: { value: 1 },
+        panorama: { value: map },
+        skyOn: enabled,
+      },
       vertexShader: `varying vec3 ray;
  void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `uniform sampler2D panorama;uniform float skyOn;varying vec3 ray;
+      fragmentShader: `uniform sampler2D panorama;uniform float anime,skyOn;varying vec3 ray;
+ float hashCloud(vec2 p){
+   vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
+   q+=dot(q,q.yzx+33.33);
+   return fract((q.x+q.y)*q.z);
+ }
+ float cloud(vec2 p){
+   vec2 i=floor(p), f=smoothstep(0.,1.,fract(p));
+   return mix(mix(hashCloud(i),hashCloud(i+vec2(1,0)),f.x),
+   mix(hashCloud(i+vec2(0,1)),hashCloud(i+1.),f.x),f.y);
+ }
  void main(){
  vec3 dir=normalize(ray);
  float h=dir.y;
@@ -73,7 +87,17 @@ export function daylight() {
  vec2 uv=vec2(atan(dir.z,dir.x)*.159154943+.5,asin(clamp(h,-1.,1.))*.318309886+.5);
  vec3 sky=texture2D(panorama,uv).rgb;
  sky=mix(vec3(.64,.73,.80),sky,smoothstep(-.035,.045,h));
- gl_FragColor=vec4(mix(c,sky,skyOn),1.);
+ vec3 base=mix(c,sky,skyOn);
+ if(anime>.5){
+   vec3 blue=mix(vec3(1.,.76,.62),vec3(.06,.42,.84),smoothstep(-.11,.49,h));
+   float glow=pow(max(dot(dir,normalize(vec3(-48.,42.,-26.))),0.),8.);
+   vec2 plane=dir.xz*2.8/max(h+.13,.13);
+   float mass=cloud(plane)*.58+cloud(plane*2.3)*.29+cloud(plane*5.2)*.13;
+   float cover=smoothstep(.535,.565,mass)*smoothstep(.01,.19,h);
+   blue=mix(blue,mix(vec3(.76,.74,.89),vec3(1.2,.98,.85),smoothstep(.55,.64,mass)),cover);
+   base=blue+glow*vec3(1.15,.61,.18)+max(sky.b-.86,0.)*.35;
+ }
+ gl_FragColor=vec4(base,1.);
  #include <colorspace_fragment>
  }`,
     }),
@@ -87,6 +111,7 @@ export function daylight() {
     material.onBeforeCompile = (s, r) => {
       before(s, r);
       s.uniforms.hazeEnabled = enabled;
+      s.uniforms.paint = sky.material.uniforms.anime;
       s.vertexShader =
         "uniform float hazeEnabled;varying vec2 aerial;\n" +
         s.vertexShader.replace(
@@ -99,10 +124,16 @@ export function daylight() {
  aerial=vec2(hazeEnabled*(1.-exp(-.00255*density*max(rayLength-6.,0.))),pow(scatter,6.));`,
         );
       s.fragmentShader =
-        "varying vec2 aerial;\n" +
+        "uniform float paint;varying vec2 aerial;\n" +
         s.fragmentShader.replace(
           "#include <fog_fragment>",
           `#ifdef USE_FOG
+ if(paint>.5){
+   vec3 rgb=gl_FragColor.rgb;
+   float value=dot(rgb,vec3(.26,.62,.12));
+   vec3 tint=mix(vec3(.03,.034,.105),vec3(.135,.079,.005),smoothstep(.27,.57,value));
+   gl_FragColor.rgb=mix(vec3(value),rgb,1.23)+tint;
+ }
  vec3 air=mix(vec3(.78,.859,.93),vec3(1.,.93,.80),aerial.y);
  gl_FragColor.rgb=mix(gl_FragColor.rgb,air,aerial.x);
  #endif

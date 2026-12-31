@@ -15,18 +15,22 @@ export function createPhysics(surface: Surface, spawn: P) {
     if (!distance) return false;
     const u = x + dx,
       v = z + dz;
-    if (!surface.clear(u, v)) return false;
-    const floor = height(u, v);
-    if (Math.abs(floor - ground) > 0.76) return false;
+    const floor = surface.support(u, v, 0.32);
+    // Compare feet against the next surface, not the last terrain sample.
+    // Allow small stair risers and keep airborne movement clear of ledges.
+    const stepping = y <= ground + 0.015 && vy <= 0;
+    if (floor > y + (stepping ? 0.195 : 0.006)) return false;
     x = u;
     z = v;
+    if (stepping && floor > ground) y = floor;
     ground = floor;
     return true;
   }
   return {
-    step(vx: number, vz: number, jump: boolean) {
+    step(vx: number, vz: number, jump: boolean, jumpHeight = 1) {
       const contact = y <= ground + 0.015 && vy <= 0;
-      if (jump && !jumpHeld && contact) vy = 4.6;
+      if (jump && !jumpHeld && contact)
+        vy = 0.1125 + (5.55 - 0.1125) * Math.sqrt(jumpHeight);
       jumpHeld = jump;
       // Keep each collision probe below a foot's width even at maximum speed.
       const steps = Math.max(1, Math.ceil(Math.hypot(vx, vz) / 8));
@@ -41,7 +45,7 @@ export function createPhysics(surface: Surface, spawn: P) {
           }
       vy -= 13.5 / 60;
       y += vy / 60;
-      if (y <= ground || (contact && vy < 0)) {
+      if (y <= ground || (contact && vy < 0 && y - ground < 0.2)) {
         y = ground;
         vy = 0;
       }

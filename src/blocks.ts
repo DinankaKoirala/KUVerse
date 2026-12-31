@@ -1,3 +1,4 @@
+import { adminFront } from "./administration.ts";
 import { Batch } from "./batch.ts";
 import type { Building, P } from "./types.ts";
 
@@ -251,6 +252,7 @@ function foldedRoof(
 export function blockModel(b: Batch, block: Building, lod: number) {
   const id = parseInt(block.id.split("-")[1]) || 0;
   const { rings, height: h } = block;
+  if (id === 1) adminFront(b, block);
   const admin = id === 1,
     academic = (id >= 2 && id <= 4) || id === 8 || id === 9,
     engineering = [3, 4, 6, 7, 8, 9].includes(id),
@@ -470,8 +472,8 @@ export function blockModel(b: Batch, block: Building, lod: number) {
         }
       };
       const frame = light ? "#505b5f" : hostel ? "#c9b999" : "#344147";
-      if (admin && front && lod < 2) {
-        const stairCount = i === 0 ? 7 : 3;
+      if (admin && front && i !== 0 && lod < 2) {
+        const stairCount = 3;
         for (let j = 0; j < stairCount; j++) {
           const d = 0.42 + (stairCount - 1 - j) * 0.32;
           bar(
@@ -484,21 +486,6 @@ export function blockModel(b: Batch, block: Building, lod: number) {
             j % 2 ? "#918780" : "#9b9489",
           );
         }
-        if (i === 0)
-          for (const sign of [-1, 1]) {
-            const u = len / 2 + sign * 5.33;
-            for (let k = 0; k < 3; k++)
-              bar(
-                u,
-                0.4 + k * 0.275,
-                0.16,
-                0.84 + k * 0.22,
-                2.43 - k,
-                0.16,
-                iron,
-              );
-            b.tube(at(u, 0.85, 2.52), at(u, 1.61, 0.31), 0.062, 0.062, iron);
-          }
         bar(
           len / 2,
           h * 0.5,
@@ -532,6 +519,7 @@ export function blockModel(b: Batch, block: Building, lod: number) {
           );
         }
         for (let k = 0; k < storeys; k++) {
+          if (id === 6 && i === 0 && k === 0 && u < 7.15) continue;
           const door = entry && k === 0;
           const wide = bay || hall || id === 7,
             arched = engineering && front && j === centre;

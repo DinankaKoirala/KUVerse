@@ -3,29 +3,6 @@ import type { Batch } from "./batch.ts";
 import type { Terrain } from "./terrain.ts";
 type Point = [number, number, number];
 type Tread = { start: number; end: number; y: number };
-// Measured from the first endpoint of each traced segment. Shorten runs
-// where they meet the road deck or continue across a level playing field.
-const spans: Record<string, [number, number][]> = {
-  "road-107": [[0.4, 0.82]],
-  "road-108": [[0.09, 0.31]],
-  "road-109": [[0.04, 0.8]],
-  "road-110": [[0.13, 1]],
-  "road-111": [[0, 0.095]],
-  "road-112": [[0.115, 1]],
-  "road-113": [[0.12, 0.86]],
-  "road-114": [[0, 0.875]],
-  "road-115": [
-    [0.1, 0.29],
-    [0.67, 0.91],
-  ],
-  "road-116": [
-    [0, 0.19],
-    [0.6, 0.91],
-  ],
-  "road-117": [[0.65, 0.895]],
-  "road-118": [[0.156, 0.95]],
-  "road-119": [[0.23, 0.98]],
-};
 function run(road: Road, from: number, to: number, height: Terrain["height"]) {
   const [[a, b], [c, d]] = road.line,
     distance = Math.hypot(c - a, d - b);
@@ -75,27 +52,57 @@ function treadAt(s: Run, t: number) {
   return s.treads[lo];
 }
 export function stairways(roads: Road[], terrain: Terrain) {
-  const runs = roads
-    .filter((r) => r.name === "Steps")
-    .flatMap((r) =>
-      (spans[r.id] ?? []).map(([a, b]) => run(r, a, b, terrain.height)),
-    );
+  const links = roads.filter((r) => r.name === "Steps");
+  const joints = new Map<string, number>();
+  for (const r of links)
+    for (const p of r.line)
+      joints.set(p.join(), (joints.get(p.join()) || 0) + 1);
+  const verts = terrain.vertices;
+  const landings = links
+    .map((r) => r.line[1])
+    .filter((p) => joints.get(p.join())! > 1)
+    .map(([x, z]) => ({ x, z, h: terrain.height(x, z) }));
+  // Level the turning pads before measuring stair heights. Leave the road deck intact.
+  for (const pad of landings)
+    for (let k = 0; k < verts.length; k += 3) {
+      const distance = Math.hypot(verts[k] - pad.x, verts[k + 2] - pad.z);
+      if (distance < 5.6)
+        verts[k + 1] +=
+          (pad.h - verts[k + 1]) * Math.min(1, (5.6 - distance) / 2);
+    }
+  const runs = links.flatMap((r) => {
+    const [a, b] = r.line;
+    // Shallow spans remain paved walks, with no arbitrary isolated step.
+    const length = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (Math.abs(terrain.height(...a) - terrain.height(...b)) < 0.045 * length)
+      return [];
+    const inset = Math.min(1.55, length * 0.26) / length;
+    return [
+      run(
+        r,
+        joints.get(a.join())! > 1 ? inset : 0,
+        joints.get(b.join())! > 1 ? 1 - inset : 1,
+        terrain.height,
+      ),
+    ];
+  });
   // Cut the coarse terrain mesh down below the actual stone deck. Preserve
   // road intersections by reducing the cut to zero at the ends.
-  const verts = terrain.vertices;
+
   for (const s of runs) {
     for (let k = 0; k < verts.length; k += 3) {
       const a = verts[k] - s.x,
         b = verts[k + 2] - s.z;
       const t = a * s.dx + b * s.dz,
         w = Math.abs(a * s.dz - b * s.dx);
-      if (t <= 0 || t >= s.length || w > s.half + 4 || s.length < 4) continue;
+      if (t <= 2.8 || t >= s.length - 2.8 || w > s.half + 4 || s.length < 4)
+        continue;
       const y = s.bottom + ((s.top - s.bottom) * t) / s.length;
       const influence = Math.min(
         1,
         (s.half + 4 - w) * 0.65,
-        t / 3,
-        (s.length - t) / 3,
+        (t - 2.8) / 3,
+        (s.length - t - 2.8) / 3,
       );
       verts[k + 1] += (y - 0.32 - verts[k + 1]) * influence;
     }
@@ -118,7 +125,7 @@ export function stairways(roads: Road[], terrain: Terrain) {
       const u = x - s.x,
         v = z - s.z,
         t = u * s.dx + v * s.dz;
-      if (t < 0 || t > s.length) continue;
+      if (t < 1.4 || t > s.length - 1.4) continue;
       const side = Math.abs(u * s.dz - v * s.dx);
       if (side > s.half - radius && side < s.half + 0.135 + radius) return true;
     }
@@ -157,6 +164,20 @@ export function stairways(roads: Road[], terrain: Terrain) {
           point(t, -w, h),
           "#76685b",
         );
+      if (s.length > 5 && w > 1) {
+        const n = Math.ceil(s.length / 1.8);
+        for (const side of [-1, 1]) {
+          const at = (i: number, dy: number) =>
+            point(
+              (i * s.length) / n,
+              side * (w + 0.067),
+              s.bottom + ((s.top - s.bottom) * i) / n + dy,
+            );
+          for (let i = 0; i <= n; i++)
+            batch.tube(at(i, 0.47), at(i, 0.94), 0.031, 0.031, "#454b46", 5);
+          batch.tube(at(0, 0.94), at(n, 0.94), 0.045, 0.045, "#754636", 7);
+        }
+      }
       let previous = s.bottom - 0.6;
       for (const [i, { start: a, end: b, y }] of s.treads.entries()) {
         const front = s.top > s.bottom ? a : b;

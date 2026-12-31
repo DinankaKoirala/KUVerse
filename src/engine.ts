@@ -1,7 +1,5 @@
-import { dog } from "./dog";
+import { companions } from "./companions";
 import * as T from "three";
-
-import { avatar } from "./avatar";
 
 import { controls } from "./input";
 import { campus } from "./world";
@@ -68,10 +66,8 @@ export async function start(
   const input = controls(canvas, get("stick"), get("run"), get("jump"));
   const crowd = pedestrians(scene, campusView.surface);
   let current = useSettings.getState();
-  let pup = dog(current.coat),
-    aadi = avatar(false, current.outfit),
-    maya = avatar(true, current.outfit);
-  scene.add(aadi.root, maya.root, pup.root);
+  let anime = true;
+  const pair = await companions(scene, campusView.surface);
   let last = 0,
     frame = 0,
     acc = 0,
@@ -122,7 +118,11 @@ export async function start(
       effective.distance = Math.max(30, effective.distance * 0.7);
     renderer.shadowMap.enabled = sun.castShadow = effective.shadows !== "off";
     const light = effective.atmosphere && effective.preset !== "potato";
-    campusView.passes(light, effective.pbr && effective.preset !== "potato");
+    campusView.passes(
+      light,
+      effective.pbr && effective.preset !== "potato",
+      anime,
+    );
     hemi.intensity = light ? 0 : 1.72;
     sun.intensity = light
       ? effective.lighting === "dynamic"
@@ -140,26 +140,20 @@ export async function start(
       sun.shadow.mapSize.setScalar(size);
     }
     fog.color.set(light ? "#d2e1eb" : "#e2e9ed");
+    hemi.color.set(anime ? "#bedaff" : "#f3f7ff");
+    hemi.groundColor.set(anime ? "#ffd0b8" : "#baad9e");
+    if (anime) {
+      hemi.intensity = light ? 0.56 : 1.95;
+      sun.color.set("#ffdc99");
+      sun.intensity = 3.32;
+      fog.color.set("#ffdfcd");
+    }
     fog.far = effective.distance;
     fog.near = effective.distance * 0.65;
     stats.scale = effective.resolution;
   }
   configure();
   const unsub = useSettings.subscribe((s) => {
-    if (s.coat !== current.coat) {
-      scene.remove(pup.root);
-      pup.dispose();
-      pup = dog(s.coat);
-      scene.add(pup.root);
-    }
-    if (s.outfit !== current.outfit) {
-      scene.remove(aadi.root, maya.root);
-      aadi.dispose();
-      maya.dispose();
-      aadi = avatar(false, s.outfit);
-      maya = avatar(true, s.outfit);
-      scene.add(aadi.root, maya.root);
-    }
     current = s;
     penalty = slow = fast = 0;
     configure();
@@ -185,10 +179,7 @@ export async function start(
   };
   canvas.addEventListener("wheel", scroll, { passive: false });
   let tilt = 0,
-    lastY = p.y,
-    velocity = 0,
     gaitSpeed = 0;
-  let priorHeading = heading;
   let oldX = p.x,
     oldZ = p.z;
 
@@ -232,10 +223,11 @@ export async function start(
     while (acc >= 1 / 60) {
       state.pending = false;
       prev = now;
-      now = physics.step(vx, vz, control.jump);
+      now = physics.step(vx, vz, control.jump, current.jumpHeight);
+      if (control.jump && current.jumpHeight !== 1) recordable = false;
       if (!started && p.speed > 0.1) started = true;
       if (started && p.checkpoint > 0 && p.checkpoint < w.route.length) {
-        if (current.speed !== 1) recordable = false;
+        if (current.speed !== 1 || current.jumpHeight !== 1) recordable = false;
         p.time += 1 / 60;
         const [x, z] = w.route[p.checkpoint];
         if (Math.hypot(now.x - x, now.z - z) < w.radius) {
@@ -301,13 +293,13 @@ export async function start(
         : 32
       : first
         ? 0
-        : (canine ? 4.95 : 6.2) * zoom;
+        : (canine ? 2.85 : 3.65) * zoom;
     const stairsY = campusView.surface.stairs.sample(p.x, p.z, true);
     const eyeY = stairsY !== undefined && p.y - ground < 0.18 ? stairsY : p.y;
     aim.set(
       p.x,
       eyeY +
-        (first ? (canine ? 0.865 : 1.59) : over ? 1 : canine ? 1.24 : 1.87),
+        (first ? (canine ? 0.865 : 1.59) : over ? 1 : canine ? 0.78 : 1.04),
       p.z,
     );
     cam
@@ -355,11 +347,6 @@ export async function start(
     }
     camera.updateMatrixWorld();
 
-    const player = canine ? pup : current.character === "maya" ? maya : aadi;
-    pup.root.visible = aadi.root.visible = maya.root.visible = false;
-    player.root.visible = safe > 0.72;
-    player.root.position.set(p.x, p.y, p.z);
-    player.root.rotation.y = -heading;
     const seconds = Math.min(0.1, elapsed * 0.001);
     const moved = Math.hypot(p.x - oldX, p.z - oldZ);
     gaitSpeed = T.MathUtils.damp(
@@ -368,38 +355,24 @@ export async function start(
       23,
       seconds,
     );
-    velocity = T.MathUtils.damp(
-      velocity,
-      (p.y - lastY) / Math.max(seconds, 0.01),
-      22,
-      seconds,
-    );
     oldX = p.x;
     oldZ = p.z;
-    lastY = p.y;
-    const fx = Math.sin(heading),
-      fz = -Math.cos(heading);
-    const slope = (u: number, v: number) =>
-      terrain.height(p.x + u * 0.5, p.z + v * 0.5) -
-      terrain.height(p.x - u * 0.5, p.z - v * 0.5);
-    const delta = heading - priorHeading;
-    priorHeading = heading;
-    player.move(
+    const player = pair.animate(
+      canine,
+      safe > 0.72,
+      p.x,
+      p.y,
+      p.z,
+      heading,
       seconds,
-      gaitSpeed,
+      moved,
+      control.run,
       p.y - ground > 0.09,
-      current.animations === "full",
-      velocity,
-      slope(fx, fz),
-      slope(-fz, fx),
-      Math.atan2(Math.sin(delta), Math.cos(delta)) / Math.max(0.01, seconds),
-      (side: number, forward: number) =>
-        terrain.height(
-          p.x + fx * forward - fz * side,
-          p.z + fz * forward + fx * side,
-        ) - ground,
     );
-    sun.position.set(p.x - 38, ground + 57, p.z - 27);
+    const buddy = pair.dog.root.position;
+    campusView.companion.set(buddy.x, buddy.y, buddy.z, canine ? 0 : 0.57);
+    if (anime) sun.position.set(p.x - 48, ground + 42, p.z - 26);
+    else sun.position.set(p.x - 38, ground + 57, p.z - 27);
     sun.target.position.set(p.x, ground, p.z);
     stats.chunks = campusView.update(
       camera,
@@ -478,6 +451,10 @@ export async function start(
         ...p,
         ...stats,
         gaitSpeed,
+        studentClip: pair.human.clip,
+        dogClip: pair.dog.clip,
+        dogX: buddy.x,
+        dogZ: buddy.z,
         heading,
         ground,
         clearance: p.y - ground,
@@ -503,6 +480,7 @@ export async function start(
       input.state.enabled = !on;
     },
     play(free: boolean) {
+      if (current.character === "student") heading = yaw;
       preview = false;
       launch = reduced ? 0 : performance.now() + 1750;
       clear();
@@ -512,31 +490,40 @@ export async function start(
       p.checkpoint = 0;
       marker.hidden = true;
     },
+    style(id: number) {
+      anime = id !== 0;
+      pair.select(id);
+      configure();
+    },
     teleport(dest: Place) {
       const [x, z] = dest.pos;
       if (!physics.teleport(x, z)) return false;
       clear();
       zoom = requested = 1;
-      launch = tilt = velocity = gaitSpeed = 0;
+      launch = tilt = gaitSpeed = 0;
+      pair.reset();
       p.time = 0;
       p.checkpoint = 0;
       started = false;
       recordable = false;
       oldX = p.x = x;
       oldZ = p.z = z;
-      lastY = p.y = physics.floor();
-      priorHeading =
-        p.yaw =
-        heading =
-          Math.atan2(dest.look[0] - x, z - dest.look[1]);
+      p.y = physics.floor();
+      p.yaw = heading = Math.atan2(dest.look[0] - x, z - dest.look[1]);
       p.pitch =
         dest.name === "Field steps"
           ? -0.112
-          : dest.name === "Administration"
-            ? -0.085
-            : dest.name === "Civil Block" || dest.name.includes("hostel")
-              ? -0.018
-              : 0.085;
+          : dest.name.startsWith("Block 8")
+            ? -0.115
+            : dest.name === "Administration"
+              ? -0.19
+              : dest.name === "Civil Block" || dest.name.includes("hostel")
+                ? -0.018
+                : 0.085;
+      if (dest.name === "Library portrait") {
+        heading += Math.PI;
+        p.pitch = -0.035;
+      }
       p.speed = 0;
       marker.hidden = true;
       prev = now = { x, y: p.y, z };
@@ -552,7 +539,10 @@ export async function start(
       started = false;
       gaitSpeed = 0;
       tilt = 0;
-      priorHeading = p.yaw = heading = yaw;
+      p.yaw = heading = yaw;
+      pair.reset();
+      oldX = spawn[0];
+      oldZ = spawn[1];
       p.pitch = 0.21;
       physics.teleport(...spawn);
       prev = now = { x: spawn[0], y: terrain.height(...spawn), z: spawn[1] };

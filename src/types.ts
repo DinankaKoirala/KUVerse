@@ -25,10 +25,15 @@ export type Area = "grounds" | "library";
 export type Place = { name: string; pos: P; look: P };
 export const places: Place[] = [
   { name: "KU Library", pos: [86.5, -129], look: [86, -98] },
+  { name: "Main gate", pos: [62, -261.6], look: [55, -254] },
+  { name: "TTC parking", pos: [32, -253], look: [23, -244] },
+  { name: "KU Ring Road", pos: [58.6, -113], look: [59, -95] },
+  { name: "Fountain pool", pos: [72, -215], look: [86, -206] },
   { name: "Amphitheatre", pos: [86.2, -39.4], look: [86, -76] },
   { name: "Main road", pos: [-9.74, 31.076], look: [0, 0] },
   { name: "Administration", pos: [87, -178], look: [87, -155] },
   { name: "Civil Block", pos: [58, -111], look: [31, -126] },
+  { name: "Block 8 · DOCE", pos: [104.5, -214.6], look: [112.85, -207.32] },
   { name: "Engineering", pos: [137, -154], look: [162, -166] },
   { name: "Football field", pos: [-44, -39], look: [-63, -62] },
   { name: "Multipurpose Hall", pos: [-44, -101], look: [-40, -138] },

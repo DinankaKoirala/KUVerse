@@ -44,7 +44,7 @@ test("all architectural detail levels have finite geometry and vertex colors", (
 });
 test("all destinations land on terrain and unsafe teleports leave the player in place", () => {
   const phy = createPhysics(site, worlds.grounds.route[0]);
-  assert.equal(places.length, 14);
+  assert.equal(places.length, 19);
   for (const {
     name,
     pos: [x, z],
@@ -87,22 +87,40 @@ for (const w of Object.values(worlds))
         assert.ok(k > 0, "unreachable checkpoint " + x + "," + z);
       }
     });
-test("Administration entrance has seven walkable treads", () => {
-  const phy = createPhysics(site, [87.9, -162.4]);
+test("Administration entrance has twelve walkable treads", () => {
+  const phy = createPhysics(site, [87.9, -170]);
   const rise = new Set();
   let p;
-  for (let i = 0; i < 75; i++) {
+  for (let i = 0; i < 210; i++) {
     p = phy.step(0, 2.8, false);
-    if (p.z >= -162.055) rise.add(p.y.toFixed(3));
+    if (p.z >= -169.67) rise.add(p.y.toFixed(3));
   }
-  assert.equal(rise.size, 7);
-  assert.ok(p.z < -159.85 && p.z > -160);
+  assert.equal(rise.size, 12);
+  assert.ok(p.z < -161 && p.z > -161.5);
 });
 test("Every mapped stairway has a stone deck and can be walked both ways", () => {
   const { runs, draw, cutMesh } = site.stairs;
   assert.deepEqual(
     new Set(runs.map((s) => s.road)),
-    new Set(data.roads.filter((r) => r.name === "Steps").map((r) => r.id)),
+    new Set([
+      "Field-1",
+      "Sports hall-0",
+      "North return-0",
+      "North return-2",
+      "North return-4",
+      "North return-5",
+      "TTC-0",
+      "TTC-2",
+      "Civil-0",
+      "Civil-1",
+      "Civil-2",
+      "Pharmacy-0",
+      "Pharmacy-2",
+      "East return-0",
+      "East return-1",
+      "East return-2",
+      "East return-3",
+    ]),
   );
   const b = new Batch();
   draw(b);

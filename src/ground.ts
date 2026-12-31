@@ -1,3 +1,5 @@
+import { paving, block8 } from "./block8.ts";
+import { furniture } from "./campusLayout";
 import * as T from "three";
 import { random, type P } from "./types.ts";
 import type { Surface } from "./site.ts";
@@ -24,6 +26,7 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
   c.fillStyle = "#869a59";
   c.fillRect(x - 2, z - 2, size + 4, size + 4);
   for (const area of w.cover) {
+    if (area.id === "area-17") continue;
     c.beginPath();
     for (const ring of area.rings) {
       ring.forEach(([a, b], i) => (i ? c.lineTo(a, b) : c.moveTo(a, b)));
@@ -116,6 +119,27 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
       width,
     } of list)
       if (width >= 4) stroke(a, b, width + margin, col);
+  stroke([16, -245.5], [34, -245.5], 6.1, "#88837c");
+  for (const cx of furniture.parkedCars)
+    stroke([cx, -246.8], [cx, -244.2], 2.05, "#393635");
+  // Mark the parking bays in the same surface texture so the lines follow the grade.
+  for (let i = 0; i <= 7; i++) {
+    const x = 16.1 + i * 2.6;
+    stroke([x, -243], [x, -248], 0.14, "#fff1c7");
+  }
+  stroke([16.1, -243], [34.3, -243], 0.14, "#fff1c7");
+  c.save();
+  path(paving);
+  c.clip();
+  c.fillStyle = "#c7bbad";
+  c.fill();
+  for (let z = -224; z < -202; z += 0.68)
+    stroke([96, z], [118, z], 0.045, "#948778");
+  for (let x = 97; x < 118; x += 1.04)
+    stroke([x, -224], [x, -202], 0.035, "#a59786");
+  c.restore();
+  for (const [x, z] of block8.bikes)
+    stroke([x - 0.72, z], [x + 0.72, z], 0.48, "#655d57");
   // Painted pitch and court follow the mapped playing surfaces.
   for (const area of w.cover.filter(
     (f) => f.kind === "field" || f.kind === "court",
@@ -204,6 +228,7 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
     alphaTest: 0.5,
     side: T.DoubleSide,
   });
+  const companion = { value: new T.Vector4(0, 0, 0, 0) };
   const feet = { value: new T.Vector4() },
     axes = { value: new T.Vector4() };
   const noise = new Uint8Array(256 * 256);
@@ -215,6 +240,7 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
   grain.minFilter = T.LinearMipMapLinearFilter;
   grain.needsUpdate = true;
   material.onBeforeCompile = (s) => {
+    s.uniforms.companion = companion;
     s.uniforms.feet = feet;
     s.uniforms.axes = axes;
     s.uniforms.grain = { value: grain };
@@ -225,14 +251,14 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
         "#include <begin_vertex>\nsitePoint=position;",
       );
     s.fragmentShader =
-      "uniform vec4 feet,axes;uniform sampler2D grain;varying vec3 sitePoint;\n" +
+      "uniform vec4 feet,axes,companion;uniform sampler2D grain;varying vec3 sitePoint;\n" +
       s.fragmentShader.replace(
         "#include <map_fragment>",
         `#include <map_fragment>
  vec3 q=sitePoint-feet.xyz;
  vec2 offset=vec2(dot(q.xz,axes.xy),dot(q.xz,axes.zw));
  float shade=exp(-dot(offset,offset))*max(0.,1.-abs(q.y));
- vec2 p=sitePoint.xz;
+ vec3 dogDelta=sitePoint-companion.xyz;diffuseColor.rgb*=1.-companion.w*exp(-dot(dogDelta.xz,dogDelta.xz)*4.4)*max(0.,1.-abs(dogDelta.y));vec2 p=sitePoint.xz;
  float n=texture2D(grain,p*.229).r-.5;
  float m=texture2D(grain,p*.0353).r-.5;
  float grass=smoothstep(.01,.078,diffuseColor.g-diffuseColor.r);
@@ -243,5 +269,5 @@ export function ground(scene: T.Scene, site: Surface, small: boolean) {
   const mesh = new T.Mesh(geo, material);
   mesh.receiveShadow = true;
   scene.add(mesh);
-  return { feet, axes, mesh, material, grain };
+  return { companion, feet, axes, mesh, material, grain };
 }

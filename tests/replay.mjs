@@ -60,7 +60,7 @@ async function replay(mobile) {
       [name, value],
       { timeout: 8000 },
     );
-  await page.goto(base);
+  await page.goto(new URL("?area=grounds", base).href);
   await shot("load");
   await ready();
   await shot("menu");
@@ -169,11 +169,8 @@ async function replay(mobile) {
       console.log("Touch", w.id, after.fps, after.triangles);
     }
     await press("Character");
-    await press("aadi");
-    await wait("character", "aadi");
-    await press("Character");
-    await press("maya");
-    await wait("character", "maya");
+    await press("student");
+    await wait("character", "student");
     await press("Character");
     await press("dog");
     await wait("character", "dog");
@@ -192,10 +189,10 @@ async function replay(mobile) {
     await wait("preset", "medium");
     if (w.id === "grounds") {
       for (const [key, label, value] of [
-        ["pbr", "2 · PBR surfaces", false],
-        ["atmosphere", "1 · Daylight and haze", false],
-        ["pbr", "2 · PBR surfaces", true],
-        ["atmosphere", "1 · Daylight and haze", true],
+        ["pbr", "Detailed surfaces", false],
+        ["atmosphere", "Daylight and haze", false],
+        ["pbr", "Detailed surfaces", true],
+        ["atmosphere", "Daylight and haze", true],
       ]) {
         await press("Settings");
         const toggle = page.getByRole("checkbox", { name: label });
@@ -205,7 +202,7 @@ async function replay(mobile) {
         await wait(key, value);
       }
       await press("Settings");
-      await press("potato");
+      await press("Basic");
       await press("Close");
       await wait("pbr", false);
       await wait("atmosphere", false);

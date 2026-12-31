@@ -22,7 +22,7 @@ html = html
     "/data/topographic.jpg",
     uri("data/topographic.jpg", "image/jpeg"),
   )
-  .replaceAll("/data/cover.jpg", uri("data/cover.jpg", "image/jpeg"))
+  .replaceAll("/data/cover.png", uri("data/cover.png", "image/png"))
   .replace(
     "</body>",
     () =>

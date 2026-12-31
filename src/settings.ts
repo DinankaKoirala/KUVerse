@@ -4,12 +4,11 @@ export type Settings = {
   atmosphere: boolean;
   pbr: boolean;
   speed: number;
+  jumpHeight: number;
   walkers: boolean;
   count: number;
-  coat: "honey" | "sable" | "snow";
-  outfit: "campus" | "trail" | "denim";
   preset: "potato" | "low" | "medium" | "high" | "custom";
-  character: "dog" | "aadi" | "maya";
+  character: "dog" | "student";
   camera: "third" | "first" | "overhead";
   auto: boolean;
   fpsLimit: number;
@@ -66,10 +65,9 @@ export const defaults: Settings = {
   atmosphere: true,
   pbr: true,
   speed: 1,
+  jumpHeight: 1,
   walkers: false,
   count: 8,
-  coat: "honey",
-  outfit: "campus",
   preset: "low",
   character: "dog",
   camera: "third",
@@ -97,9 +95,7 @@ export function validateSettings(input: unknown): Partial<Settings> {
   const result: Partial<Settings> = {};
   const choices: Record<string, readonly string[]> = {
     preset: ["potato", "low", "medium", "high", "custom"],
-    coat: ["honey", "sable", "snow"],
-    outfit: ["campus", "trail", "denim"],
-    character: ["dog", "aadi", "maya"],
+    character: ["dog", "student"],
     camera: ["third", "first", "overhead"],
     lighting: ["basic", "dynamic"],
     shadows: ["off", "low", "high"],
@@ -127,6 +123,7 @@ export function validateSettings(input: unknown): Partial<Settings> {
     ["resolution", 0.4, 1],
     ["distance", 30, 500],
     ["speed", 0.5, 12],
+    ["jumpHeight", 1, 8],
     ["count", 1, 30],
   ] as const) {
     const n = source[key];

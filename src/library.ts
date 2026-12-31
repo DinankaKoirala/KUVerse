@@ -173,7 +173,7 @@ export function library(b: Batch, block: Building, lod: number) {
       box(0, 3.14, 5.22, 2 * half + 0.44, 0.098, 0.16, shade);
       for (let j = 0; j < 8; j++)
         box(
-          u + (j - 3.5) * half * 0.25,
+          u + (j - 3.5) * half * 0.25 + (j === 3 ? -0.92 : j === 4 ? 0.92 : 0),
           1.56,
           5.04,
           0.233,

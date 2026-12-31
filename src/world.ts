@@ -1,3 +1,7 @@
+import { entrance8 } from "./block8.ts";
+import { approach } from "./administration";
+import { poolGarden, poolWater } from "./fountain";
+import { quad, entrance, ring, signs } from "./precinct";
 import { daylight } from "./daylight";
 import { microSurface, physical } from "./surfaces";
 import * as T from "three";
@@ -71,7 +75,7 @@ export async function campus(
     matchMedia("(pointer:coarse)").matches ||
     renderer.capabilities.maxTextureSize < 5120;
   const paving = ground(scene, site, small),
-    { feet, axes } = paving;
+    { feet, axes, companion } = paving;
   const day = daylight(),
     noise = microSurface();
   scene.add(day.probe, day.sky);
@@ -173,15 +177,37 @@ export async function campus(
     props.box(cx, gy + 2.44, cz, 7.45, 0.13, 0.13, "#efedde");
   }
   site.stairs.draw(props);
+  const admin = site.blocks.find((b) => b.id === "ku-1")!;
+  approach(admin, site.terrain.height).draw(props);
+  const pond = poolWater(site.terrain.height(84, -209));
+  scene.add(pond.mesh);
+  const districts = [
+    { x: 110, z: -210, draw: entrance8 },
+    { x: 84, z: -209, draw: poolGarden },
+    { x: 86, z: -124, draw: quad },
+    { x: 58, z: -112, draw: ring },
+    { x: 45, z: -250, draw: entrance },
+  ].map(({ x, z, draw }) => {
+    const geom = new Batch();
+    draw(geom, site.terrain.height);
+    const mesh = geom.mesh(mat);
+    mesh.castShadow = true;
+    scene.add(mesh);
+    surfaces.push(mesh);
+    return { x, z, mesh };
+  });
+  const labels = signs(site.terrain.height, admin);
+  scene.add(labels);
   const fixtures = props.mesh(mat);
   surfaces.push(fixtures);
   scene.add(fixtures);
   await stage(68, "Growing the campus canopy");
   day.haze(forest(scene, site));
   const horizon = day.sky;
-  function passes(light: boolean, physicalSurfaces: boolean) {
+  function passes(light: boolean, physicalSurfaces: boolean, anime: boolean) {
+    day.sky.material.uniforms.anime.value = Number(anime);
     day.enabled.value = Number(light);
-    day.probe.intensity = light ? 1.09 : 0;
+    day.probe.intensity = light ? (anime ? 0.81 : 1.09) : 0;
     if (physicalSurfaces !== pbr) {
       pbr = physicalSurfaces;
       for (const mesh of surfaces) mesh.material = pbr ? facade : mat;
@@ -193,10 +219,16 @@ export async function campus(
     projection = new T.Matrix4();
   return {
     surface: site,
+    companion: companion.value,
     passes,
     dispose() {
       for (const mesh of surfaces) mesh.geometry.dispose();
       for (const m of [mat, paving.material, facade, pavingPBR]) m.dispose();
+      pond.mesh.geometry.dispose();
+      pond.material.dispose();
+      labels.material.map?.dispose();
+      labels.material.dispose();
+      labels.geometry.dispose();
       day.map.dispose();
       noise.dispose();
       paving.grain.dispose();
@@ -211,6 +243,10 @@ export async function campus(
       lighting: string,
       shadows: string,
     ) {
+      pond.mesh.visible =
+        Math.hypot(camera.position.x - 84, camera.position.z + 209) <
+        range + 14;
+      pond.clock.value = performance.now() * 0.001;
       horizon.position.copy(camera.position);
       const s = Math.sin(heading),
         c = Math.cos(heading),
@@ -229,6 +265,17 @@ export async function campus(
           camera.matrixWorldInverse,
         ),
       );
+      labels.visible =
+        Math.hypot(camera.position.x - 110, camera.position.z + 210) <
+          range + 10 ||
+        Math.hypot(camera.position.x - 45, camera.position.z + 250) <
+          range + 35 ||
+        Math.hypot(camera.position.x - 88, camera.position.z + 160) <
+          range + 35;
+      for (const d of districts)
+        d.mesh.visible =
+          Math.hypot(camera.position.x - d.x, camera.position.z - d.z) <
+          range + 35;
       let count = 0;
       for (const m of models) {
         const dist = m.bounds.distanceToPoint(camera.position);

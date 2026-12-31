@@ -905,15 +905,13 @@ aside.Map {
   height: 38px;
   position: static;
 }
-.avatars button svg:last-child {
+.avatars button svg + svg,
+.avatars button svg:not(:first-child) {
   position: absolute;
   right: 8px;
   top: 8px;
 }
-.avatars button[aria-pressed="true"] {
-  color: var(--gold);
-  border-color: var(--gold);
-}
+
 @media (max-width: 740px), (pointer: coarse) {
   .corner {
     top: 75px;
@@ -1319,5 +1317,368 @@ aside.Map {
   }
   .courseInfo h3 {
     font-size: 14px;
+  }
+}
+
+.looks {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 24px;
+  background: #112138ed;
+  box-shadow: 0 4px 20px #11213830;
+  z-index: 5;
+  white-space: nowrap;
+}
+.looks button {
+  background: transparent;
+  color: white;
+  border: 0;
+  border-radius: 20px;
+  padding: 9px 13px;
+  font: 600 13px system-ui;
+  cursor: pointer;
+}
+.looks button[aria-pressed="true"] {
+  background: #ffe6b3;
+  color: #352320;
+}
+.looks button:hover {
+  box-shadow: inset 0 0 0 1px #fff8;
+}
+@media (max-width: 930px) {
+  .looks {
+    top: 85px;
+  }
+  .looks button {
+    padding: 7px;
+    font-size: 11px;
+  }
+}
+
+/* Keep the scene visible through a single restrained HUD palette. */
+:root {
+  --hud: #172331f5;
+  --accent: #ffe4a9;
+  --gold: var(--accent);
+  --edge: 1px solid #d6edff38;
+}
+main header {
+  padding: 10px 16px 11px;
+  border-radius: 16px;
+  background: linear-gradient(108deg, #102438ed, #152d43cf);
+  border: var(--edge);
+  text-shadow: none;
+}
+header .brand {
+  font-size: 23px;
+  letter-spacing: -1px;
+}
+header .brand span,
+.place svg,
+.switch svg,
+.courseTitle svg {
+  color: var(--accent);
+}
+header .place {
+  letter-spacing: 0.25px;
+  text-transform: none;
+  font-weight: 650;
+  font-size: 13px;
+  gap: 5px;
+  color: #eff7ff;
+}
+main nav,
+.looks,
+.corner,
+.hints.glass,
+.mini {
+  background: var(--hud);
+  border: var(--edge);
+  box-shadow: 0 4px 16px #071f3736;
+  color: #f8fbff;
+}
+main nav {
+  padding: 4px;
+  gap: 2px;
+  border-radius: 17px;
+}
+nav .icon.glass {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: 12px;
+}
+nav .icon:hover,
+.corner button:hover,
+.looks button:hover {
+  background: #ffffff1c;
+}
+
+.looks {
+  top: var(--pad);
+  padding: 5px;
+  align-items: center;
+}
+.looks button {
+  font:
+    700 13px "Manrope Variable",
+    sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 15px;
+}
+.looks button:last-child {
+  padding: 9px;
+  color: #fff;
+}
+.looks button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #112536;
+}
+.corner {
+  border-radius: 16px;
+  gap: 0;
+  align-items: stretch;
+  overflow: hidden;
+}
+.corner .race,
+.corner .switch {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  justify-content: center;
+}
+.corner .race {
+  min-width: 142px;
+  padding: 11px 15px;
+}
+.courseTitle {
+  justify-content: center;
+}
+.corner .switch {
+  border-top: var(--edge);
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.divider {
+  height: 14px;
+  width: 1px;
+  background: #ffffff42;
+  margin: 0 4px;
+}
+.hints.glass {
+  padding: 10px 16px;
+  gap: 18px;
+  text-shadow: none;
+  font-size: 13px;
+  font-weight: 620;
+  border-radius: 15px;
+}
+.hints kbd {
+  background: #ffffff14;
+  border: 1px solid #ffffff54;
+  color: #fff;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.mini {
+  padding: 4px;
+  border-color: #fff8;
+}
+.mini canvas {
+  filter: saturate(0.64) brightness(0.95);
+}
+aside {
+  background: #12263a;
+  border: var(--edge);
+  border-radius: 20px;
+  color: #f5f8ff;
+}
+aside p,
+.speedControl p,
+.courseInfo p {
+  color: #c5d6e5;
+  line-height: 1.5;
+}
+aside .title {
+  border-bottom: var(--edge);
+  padding-bottom: 12px;
+}
+aside .speedControl {
+  background: #ffffff08;
+  border: var(--edge);
+  border-radius: 14px;
+  padding: 12px;
+}
+aside .speedControl label {
+  font-size: 14px;
+}
+aside .choices + label {
+  margin-top: 14px;
+}
+aside input[type="range"] {
+  accent-color: var(--accent);
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 1050px) {
+  .hints div:last-child {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  main header {
+    padding: 6px 10px;
+  }
+  header .brand {
+    font-size: 18px;
+  }
+  header .place {
+    font-size: 11px;
+    max-width: 124px;
+  }
+  main nav {
+    padding: 3px;
+  }
+  .looks button {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .corner .race {
+    padding: 7px 10px;
+    min-width: 116px;
+  }
+  .corner .switch {
+    padding: 6px;
+  }
+}
+@media (max-width: 600px) {
+  .looks {
+    top: 77px;
+    left: auto;
+    right: var(--pad);
+    transform: none;
+  }
+  .looks button {
+    padding: 6px 8px;
+  }
+  .looks button:last-child {
+    padding: 6px;
+  }
+  .corner {
+    bottom: 156px;
+    top: auto;
+  }
+  header .place {
+    max-width: 108px;
+  }
+}
+
+/* Neutral surfaces with a single selected state and printed key labels. */
+main nav {
+  background: var(--hud);
+  gap: 4px;
+}
+nav .icon.glass {
+  width: auto;
+  gap: 7px;
+  padding: 0 9px;
+}
+nav .icon svg {
+  width: 19px;
+}
+nav .icon kbd,
+.hints kbd,
+aside .title kbd {
+  font:
+    700 12px/1 system-ui,
+    sans-serif;
+  min-width: 21px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #f1f4f7;
+  color: #172332;
+  border: 1px solid #fff;
+  box-shadow: 0 2px 0 #a7b2c0;
+}
+aside {
+  background: #192634;
+  color: #f6f8fb;
+  color-scheme: dark;
+}
+aside .title button {
+  width: auto;
+  padding: 4px 7px;
+  gap: 8px;
+  border-radius: 8px;
+}
+aside :is(.choices, .avatars, .destinations) button,
+aside select,
+aside .action:not(.swap) {
+  color: #f7f9fc;
+  background: #304154;
+  border: 1px solid #71849a;
+  font-weight: 650;
+}
+aside :is(.choices, .avatars, .destinations) button:hover,
+aside select:hover,
+aside .action:not(.swap):hover {
+  background: #415770;
+}
+aside :is(.choices, .avatars) button[aria-pressed="true"],
+aside .action.swap {
+  background: #ffdfa0;
+  color: #172332;
+  border-color: #ffdfa0;
+}
+aside select option {
+  color: #182434;
+  background: #fff;
+}
+aside h3,
+aside label,
+aside .slider {
+  color: #f5f7fa;
+}
+aside .destinations b {
+  color: #fff;
+  background: #192634;
+}
+aside .destinations button {
+  min-height: 34px;
+}
+aside .choices button {
+  font-size: 13px;
+}
+@media (max-width: 1000px), (pointer: coarse) {
+  nav .icon kbd,
+  aside .title kbd {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  nav .icon.glass {
+    gap: 4px;
+    padding: 0 6px;
+  }
+}
+@media (max-width: 480px) {
+  aside .choices button {
+    font-size: 12px;
+    padding: 9px 2px;
   }
 }

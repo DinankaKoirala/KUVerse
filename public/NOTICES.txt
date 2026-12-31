@@ -1,3 +1,5 @@
+Player characters: Matt and German Shepherd from Quaternius Zombie Apocalypse Kit (CC0). Original rigs and animation clips retained. Weapons and unused clips omitted.
+
 KUVerse 0.5
 Campus plan from the supplied TOPOGRAPHICMAP.pdf. New exterior models and landscape by KUVerse. See docs/REFERENCES.md for architectural references.
 Original drone models by WeRobotics (https://sketchfab.com/werobotics).
@@ -259,3 +261,8 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
+
+Preview students adapted from VRoid samples Sendagaya Shino and Sakurada Fumiriya. Textures compressed, meshes regrouped, movement and shaders added.
+https://handy.moe/3d/sendagaya-shino/
+https://handy.moe/3d/sakurada-fumiriya/
+https://hub.vroid.com/license?allowed_to_use_user=everyone&characterization_allowed_user=everyone&corporate_commercial_use=allow&credit=unnecessary&modification=allow&personal_commercial_use=profit&redistribution=allow&sexual_expression=allow&version=1&violent_expression=allow
