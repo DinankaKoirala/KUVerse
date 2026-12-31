@@ -268,21 +268,24 @@ export function createSite(w: Blueprint) {
     (c) => c.id !== "area-17" && c.kind === "water" && c.rings[0].length !== 16,
   );
   const roof = roofSampler();
-  function openSpace(x: number, z: number, margin: number) {
+  function openSpace(x: number, z: number, margin: number, crossing = false) {
     return (
       inside(x, z, w.boundary) &&
       !nearRing(x, z, w.boundary, margin) &&
-      !nearby(x, z, margin) &&
-      !lakes.some(
-        (l) =>
-          inside(x, z, l.rings[0]) || nearRing(x, z, l.rings[0], margin + 0.18),
-      )
+      (crossing ||
+        (!nearby(x, z, margin) &&
+          !lakes.some(
+            (l) =>
+              inside(x, z, l.rings[0]) ||
+              nearRing(x, z, l.rings[0], margin + 0.18),
+          )))
     );
   }
   // Positive heights are landable surfaces. Infinity is reserved for boundaries,
   // buildings, tree trunks and areas outside the walkable campus.
-  function support(x: number, z: number, margin = 0.22) {
-    if (!openSpace(x, z, margin)) return Infinity;
+  function support(x: number, z: number, margin = 0.22, crossing = false) {
+    if (!openSpace(x, z, margin, crossing)) return Infinity;
+    if (crossing && !openSpace(x, z, margin)) return height(x, z) + 2.2;
     const building = block(x, z, margin);
     if (building) return roof(building, x, z);
     if (origin) {

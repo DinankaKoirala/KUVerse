@@ -207,10 +207,14 @@ export async function start(
     p.yaw += state.dx * 0.0046 + control.pan * dt * 1.85;
     p.pitch = T.MathUtils.clamp(p.pitch + state.dy * 0.003, -0.115, 1.14);
     state.dx = state.dy = 0;
+    const flying = current.character === "jetpack";
     const sn = Math.sin(p.yaw),
       cs = Math.cos(p.yaw),
       mag = Math.hypot(control.x, control.y),
-      v = (current.speed * (control.run ? 5.7 : 2.8)) / Math.max(1, mag);
+      v =
+        (current.speed *
+          (flying ? (control.run ? 18 : 9) : control.run ? 5.7 : 2.8)) /
+        Math.max(1, mag);
     const vx = (cs * control.x + sn * control.y) * v,
       vz = (sn * control.x - cs * control.y) * v;
     p.speed = Math.hypot(vx, vz);
@@ -223,7 +227,14 @@ export async function start(
     while (acc >= 1 / 60) {
       state.pending = false;
       prev = now;
-      now = physics.step(vx, vz, control.jump, current.jumpHeight);
+      now = physics.step(
+        vx,
+        vz,
+        control.jump,
+        current.jumpHeight,
+        flying ? Number(control.jump) - Number(control.descend) : undefined,
+      );
+      if (flying) recordable = false;
       if (control.jump && current.jumpHeight !== 1) recordable = false;
       if (!started && p.speed > 0.1) started = true;
       if (started && p.checkpoint > 0 && p.checkpoint < w.route.length) {
@@ -286,14 +297,21 @@ export async function start(
       ? 1.16
       : first
         ? p.pitch - 0.15 - tilt
-        : T.MathUtils.clamp(p.pitch - tilt + 0.54 * heightFactor, -0.14, 1.5);
+        : T.MathUtils.clamp(
+            p.pitch -
+              tilt +
+              (flying ? 0.48 * T.MathUtils.smoothstep(p.y - ground, 0, 7) : 0) +
+              0.54 * heightFactor,
+            -0.14,
+            1.5,
+          );
     const dist = over
       ? w.id === "grounds"
         ? 76
         : 32
       : first
         ? 0
-        : (canine ? 2.85 : 3.65) * zoom;
+        : (canine ? 2.85 : flying ? 5.3 : 3.65) * zoom;
     const stairsY = campusView.surface.stairs.sample(p.x, p.z, true);
     const eyeY = stairsY !== undefined && p.y - ground < 0.18 ? stairsY : p.y;
     aim.set(
@@ -368,6 +386,7 @@ export async function start(
       moved,
       control.run,
       p.y - ground > 0.09,
+      flying,
     );
     const buddy = pair.dog.root.position;
     campusView.companion.set(buddy.x, buddy.y, buddy.z, canine ? 0 : 0.57);

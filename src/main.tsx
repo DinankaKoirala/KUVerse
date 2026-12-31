@@ -11,6 +11,8 @@ import {
   Video,
   Expand,
   ArrowUp,
+  ArrowDown,
+  Rocket,
   Footprints,
   ChevronDown,
   Check,
@@ -597,7 +599,14 @@ function App() {
           <kbd>Shift</kbd>Run
         </div>
         <div>
-          <kbd>Space</kbd>Jump
+          <kbd>Space</kbd>
+          {settings.character === "jetpack" ? (
+            <>
+              Up <kbd>X</kbd> Down
+            </>
+          ) : (
+            "Jump"
+          )}
         </div>
         <div>
           <Mouse size={17} />
@@ -610,6 +619,13 @@ function App() {
         </div>
         <button id="run" aria-label="Toggle run">
           <Footprints />
+        </button>
+        <button
+          id="descend"
+          aria-label="Descend"
+          hidden={settings.character !== "jetpack"}
+        >
+          <ArrowDown />
         </button>
         <button id="jump" aria-label="Jump">
           <ArrowUp />
@@ -754,7 +770,7 @@ function App() {
               <>
                 <h3>Choose your character</h3>
                 <div className="avatars">
-                  {(["dog", "student"] as const).map((id) => (
+                  {(["dog", "student", "jetpack"] as const).map((id) => (
                     <button
                       key={id}
                       aria-pressed={settings.character === id}
@@ -763,7 +779,13 @@ function App() {
                         open(null);
                       }}
                     >
-                      {id === "dog" ? <PawPrint /> : <UserRound />}
+                      {id === "jetpack" ? (
+                        <Rocket />
+                      ) : id === "dog" ? (
+                        <PawPrint />
+                      ) : (
+                        <UserRound />
+                      )}
                       {id}
                       {settings.character === id && <Check size={16} />}
                     </button>
@@ -775,7 +797,8 @@ function App() {
               <>
                 <p>
                   Choose Student to walk with the German Shepherd. Choose Dog to
-                  explore on four paws.
+                  explore on four paws. Jetpack equips both pilots. Hold Space
+                  to climb or X to descend. Release to hover.
                 </p>
                 <SpeedControl />
               </>

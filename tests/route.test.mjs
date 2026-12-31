@@ -160,3 +160,15 @@ test("High jump lands on the library roof and permits walking", () => {
   assert.ok(q.x > 88.7 && q.y > site.blocks[0].baseY + 9);
   assert.equal(site.blocks[0].baseY, site.blocks[1].baseY);
 });
+
+test("flight climbs, hovers, travels and lands", () => {
+  const p = createPhysics(site, places[11].pos),
+    start = p.floor();
+  for (let i = 0; i < 120; i++) p.step(0, 0, false, 1, 1);
+  let state;
+  for (let i = 0; i < 60; i++) state = p.step(-9, 0, false, 1, 0);
+  assert.ok(Math.abs(state.y - start - 18) < 0.01);
+  assert.ok(Math.abs(state.x + 53) < 0.01);
+  for (let i = 0; i < 180; i++) state = p.step(0, 0, false, 1, -1);
+  assert.equal(state.y, p.floor());
+});

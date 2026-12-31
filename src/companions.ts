@@ -1,3 +1,4 @@
+import { jetpacks } from "./jetpack";
 import { student, dogStyle } from "./student";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -15,6 +16,7 @@ export async function companions(scene: T.Scene, site: Surface) {
     student(false),
     student(true),
   ]);
+  const packs = jetpacks(scene);
   const students = [original, shino, fumi];
   let human: typeof original = shino;
   scene.add(...students.map((s) => s.root), dog.root);
@@ -45,6 +47,7 @@ export async function companions(scene: T.Scene, site: Surface) {
     distance: number,
     sprint: boolean,
     air: boolean,
+    jet = false,
   ) {
     if (wasDog !== playingDog) {
       reset();
@@ -55,7 +58,21 @@ export async function companions(scene: T.Scene, site: Surface) {
     dog.root.visible = !playingDog || visible;
     const player = playingDog ? dog : human;
     player.pose(x, y, z, heading, dt, distance, sprint, air, site.height);
-    if (!playingDog) {
+    if (jet && air) {
+      const u = x + Math.cos(heading) * 1.18 - Math.sin(heading) * 0.52;
+      const v = z + Math.sin(heading) * 1.18 + Math.cos(heading) * 0.52;
+      dog.pose(
+        u,
+        y + 0.28 + 0.05 * Math.sin(performance.now() * 0.003),
+        v,
+        heading,
+        dt,
+        0,
+        false,
+        true,
+        site.height,
+      );
+    } else if (!playingDog) {
       follow.update(x, z, heading, distance, dt);
       const { x: u, y: v } = follow.point;
       dog.pose(
@@ -70,6 +87,7 @@ export async function companions(scene: T.Scene, site: Surface) {
         site.height,
       );
     }
+    packs(jet, visible, air, human.root, dog.root, heading);
     return player;
   }
   return {

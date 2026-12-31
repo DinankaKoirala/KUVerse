@@ -1682,3 +1682,5 @@ aside .choices button {
     padding: 9px 2px;
   }
 }
+
+#descend{width:54px;height:54px;right:22px;bottom:30px}#descend[hidden]{display:none}

@@ -145,6 +145,20 @@ export function controls(
     opts,
   );
   jump.addEventListener("lostpointercapture", () => (state.jump = false), opts);
+  const descend = document.getElementById("descend")!;
+  descend.addEventListener(
+    "pointerdown",
+    (e) => {
+      descend.setPointerCapture(e.pointerId);
+      keys.add("KeyX");
+    },
+    opts,
+  );
+  descend.addEventListener(
+    "lostpointercapture",
+    () => keys.delete("KeyX"),
+    opts,
+  );
   const down = (k: string) => Number(keys.has(k));
   return {
     state,
@@ -156,6 +170,7 @@ export function controls(
         y: state.y + down("KeyW") - down("KeyS"),
         run: state.run || keys.has("ShiftLeft") || keys.has("ShiftRight"),
         jump: state.pending || state.jump || keys.has("Space"),
+        descend: keys.has("KeyX"),
         pan: down("ArrowRight") - down("ArrowLeft"),
       };
     },

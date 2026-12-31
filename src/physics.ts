@@ -8,14 +8,16 @@ export function createPhysics(surface: Surface, spawn: P) {
     ground = height(x, z),
     y = ground,
     vy = 0,
+    jet = false,
     jumpHeld = false;
 
+  let landing: P = spawn;
   function attempt(dx: number, dz: number) {
     const distance = Math.hypot(dx, dz);
     if (!distance) return false;
     const u = x + dx,
       v = z + dz;
-    const floor = surface.support(u, v, 0.32);
+    const floor = surface.support(u, v, 0.32, jet && y >= height(u, v) + 2);
     // Compare feet against the next surface, not the last terrain sample.
     // Allow small stair risers and keep airborne movement clear of ledges.
     const stepping = y <= ground + 0.015 && vy <= 0;
@@ -27,9 +29,24 @@ export function createPhysics(surface: Surface, spawn: P) {
     return true;
   }
   return {
-    step(vx: number, vz: number, jump: boolean, jumpHeight = 1) {
+    step(
+      vx: number,
+      vz: number,
+      jump: boolean,
+      jumpHeight = 1,
+      thrust?: number,
+    ) {
+      if (
+        jet &&
+        thrust === undefined &&
+        !Number.isFinite(surface.support(x, z, 0.32))
+      )
+        this.teleport(...landing);
+      if (thrust !== undefined && surface.clear(x, z)) landing = [x, z];
+      jet = thrust !== undefined;
       const contact = y <= ground + 0.015 && vy <= 0;
-      if (jump && !jumpHeld && contact)
+      if (jet) vy = (thrust ?? 0) * 9;
+      else if (jump && !jumpHeld && contact)
         vy = 0.1125 + (5.55 - 0.1125) * Math.sqrt(jumpHeight);
       jumpHeld = jump;
       // Keep each collision probe below a foot's width even at maximum speed.
@@ -43,8 +60,9 @@ export function createPhysics(surface: Surface, spawn: P) {
               if (!attempt(a, 0)) attempt(0, b);
             } else if (!attempt(0, b)) attempt(a, 0);
           }
-      vy -= 13.5 / 60;
+      if (!jet) vy -= 13.5 / 60;
       y += vy / 60;
+      if (jet) y = Math.min(85, Math.max(y, ground));
       if (y <= ground || (contact && vy < 0 && y - ground < 0.2)) {
         y = ground;
         vy = 0;
