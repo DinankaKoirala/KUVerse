@@ -24,7 +24,7 @@ The Pages workflow publishes the offline bundle as index.html from main. Check A
 
 The campus has perimeter walls with gate openings, pale department paving, Block 8 access and parking, a guarded hall pool and a raised Administration and Library precinct. The shared base sits about 4.5 m above the approach road. Jump height reaches 24×. Use C for Jetpack, Space to rise and X to descend. Flight excludes best times. K exposes pedestrians, four palettes and reset. M opens the atlas with the original survey available.
 
-Run the checks in [CONTRIBUTING.md](CONTRIBUTING.md). The 27 automated tests include a Library roof landing and jetpack motion. `node scripts/links.mjs` checks stair connections. Desktop and simulated touch replays passed on both courses at approximately 30 FPS locally. A separate browser check visited Hall pool, flew with the dog and tested settings. This is a local result, not a hardware guarantee.
+Run the checks in [CONTRIBUTING.md](CONTRIBUTING.md). The 27 automated tests include a Library roof landing and jetpack motion. `node scripts/links.mjs` checks stair connections. Desktop and simulated touch replays passed on both courses at approximately 30 FPS locally. Run `node tests/flight.mjs` after building to visit Hall pool, fly with the dog and test settings. This is a local result, not a hardware guarantee.
 
 ## Remaining work
 

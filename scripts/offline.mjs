@@ -3,7 +3,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 const read = (path) => readFileSync("dist/" + path, "utf8");
 const uri = (path, mime) =>
   "data:" + mime + ";base64," + readFileSync("dist/" + path).toString("base64");
-let html = read("index.html");
+let html = read("index.html").replace(
+  "</head>",
+  `<link rel="icon" href="${uri("ku.svg", "image/svg+xml")}"></head>`,
+);
 const js = read(html.match(/src="\/(assets\/[^"]+.js)"/)[1]).replace(
   /<\/script/gi,
   "<\\/script",
