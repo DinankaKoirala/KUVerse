@@ -66,7 +66,8 @@ export async function start(
   const input = controls(canvas, get("stick"), get("run"), get("jump"));
   const crowd = pedestrians(scene, campusView.surface);
   let current = useSettings.getState();
-  let anime = true;
+  let anime = true,
+    model = -1;
   const pair = await companions(scene, campusView.surface);
   let last = 0,
     frame = 0,
@@ -106,6 +107,12 @@ export async function start(
     scale: 0,
   };
   function configure() {
+    anime = current.palette !== "Classic";
+    const id = anime ? (current.student === "Shino" ? 1 : 2) : 0;
+    if (id !== model) {
+      pair.select(id);
+      model = id;
+    }
     effective = { ...current };
     crowd.setCount(population(current));
     stats.npcs = 0;
@@ -148,8 +155,21 @@ export async function start(
       sun.intensity = 3.32;
       fog.color.set("#ffdfcd");
     }
+    if (current.palette === "Sunset") {
+      sun.color.set("#ffa66b");
+      sun.intensity = 2.94;
+      hemi.color.set("#c2b9ff");
+      fog.color.set("#ffb997");
+      hemi.groundColor.set("#ffa99b");
+    } else if (current.palette === "Mist") {
+      sun.color.set("#e2f3ff");
+      sun.intensity = 2.45;
+      hemi.color.set("#c2eaff");
+      hemi.groundColor.set("#bfd6dc");
+      fog.color.set("#c3dce6");
+    }
     fog.far = effective.distance;
-    fog.near = effective.distance * 0.65;
+    fog.near = effective.distance * (current.palette === "Mist" ? 0.32 : 0.65);
     stats.scale = effective.resolution;
   }
   configure();
@@ -509,11 +529,7 @@ export async function start(
       p.checkpoint = 0;
       marker.hidden = true;
     },
-    style(id: number) {
-      anime = id !== 0;
-      pair.select(id);
-      configure();
-    },
+    site: campusView.surface,
     teleport(dest: Place) {
       const [x, z] = dest.pos;
       if (!physics.teleport(x, z)) return false;

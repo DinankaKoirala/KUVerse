@@ -31,6 +31,7 @@ import { worlds, places, type Place } from "./types";
 import type { World, Player, Stats } from "./types";
 import "@fontsource-variable/manrope";
 import "./style.css";
+import "./interface.css";
 type Panel = "Map" | "Character" | "Settings" | "Console" | null;
 type Engine = Awaited<ReturnType<typeof start>>;
 function nextCamera() {
@@ -172,6 +173,33 @@ function Options({
   );
   return (
     <>
+      <div className="prefHeading">
+        <h3>Color mode</h3>
+        <button className="action" onClick={reset}>
+          <RotateCcw />
+          Reset settings
+        </button>
+      </div>
+      <div className="choices">
+        {(["Classic", "Anime", "Sunset", "Mist"] as const).map((palette) => (
+          <button
+            key={palette}
+            aria-pressed={s.palette === palette}
+            onClick={() => patch({ palette })}
+          >
+            {palette}
+          </button>
+        ))}
+      </div>
+      {toggle("Campus pedestrians", "walkers")}
+      {s.walkers && (
+        <>
+          {slider("Pedestrian limit", "count", 1, 30, 1, "")}{" "}
+          {s.preset === "medium" && s.count > 10 && (
+            <p>Medium shows up to 10 pedestrians.</p>
+          )}
+        </>
+      )}
       <SpeedControl />
       <h3>Graphics</h3>
       <div className="choices">
@@ -193,15 +221,6 @@ function Options({
           {toggle("Detailed surfaces", "pbr")}
         </>
       )}
-      {toggle("Campus pedestrians", "walkers")}
-      {s.walkers && (
-        <>
-          {slider("Pedestrian limit", "count", 1, 30, 1, "")}{" "}
-          {s.preset === "medium" && s.count > 10 && (
-            <p>Medium shows up to 10 pedestrians.</p>
-          )}
-        </>
-      )}
       {toggle("Auto quality", "auto")}
       {toggle("Performance stats", "stats")}
       {select("Frame limit", "fpsLimit", [30, 45, 60, 0])}
@@ -216,10 +235,6 @@ function Options({
       <button className="action" onClick={home}>
         <MapPin />
         Restart course
-      </button>
-      <button className="action" onClick={reset}>
-        <RotateCcw />
-        Reset settings
       </button>
       <p>
         Buildings are based on campus photographs. The KU topographic sheet sets
@@ -285,7 +300,6 @@ const portrait: Place = {
   look: [86, -98],
 };
 function App() {
-  const [style, setStyle] = useState(1);
   const [destination, setDestination] = useState<Place>();
   const [error, setError] = useState("");
   const [intro, setIntro] = useState(true);
@@ -527,43 +541,10 @@ function App() {
                   ? Math.abs(p.x - 87.9) < 16 && p.z >= -185 && p.z <= -146
                   : Math.hypot(p.x - q.pos[0], p.z - q.pos[1]) < 8,
             )?.name) ||
-            w.title}
+            (p ? "Dhulikhel campus" : w.title)}
         </div>
       </header>
-      {panel || intro ? (
-        <Compass yaw={p?.yaw || 0} />
-      ) : (
-        <div className="looks">
-          {(settings.character === "dog"
-            ? ["Classic", "Anime"]
-            : ["Classic", "Shino", "Fumi"]
-          ).map((label, id) => (
-            <button
-              key={id}
-              aria-pressed={
-                (settings.character === "dog" && style ? 1 : style) === id
-              }
-              onClick={() => {
-                game.current?.style(id);
-                setStyle(id);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-          {w.id === "library" && (
-            <button
-              title="Return to Library"
-              onClick={() => {
-                patch({ camera: "third" });
-                game.current?.teleport(portrait);
-              }}
-            >
-              <RotateCcw size={16} />
-            </button>
-          )}
-        </div>
-      )}
+      {(panel || intro) && <Compass yaw={p?.yaw || 0} />}
       <nav>
         {icon("Change view", keys.view, <Video />, nextCamera)}
         {icon(
@@ -581,7 +562,7 @@ function App() {
           aria-label="Expand minimap"
           onClick={() => open("Map")}
         >
-          <CampusMap world={data.w} player={data.p} />
+          <CampusMap site={game.current?.site} world={data.w} player={data.p} />
           <i>N</i>
           <b>
             <Expand size={16} />
@@ -715,6 +696,7 @@ function App() {
               <>
                 <div className="large">
                   <CampusMap
+                    site={game.current?.site}
                     world={data.w}
                     player={data.p}
                     large
@@ -728,10 +710,7 @@ function App() {
                 </div>
                 <section className="courseInfo">
                   <h3>Teleport</h3>
-                  <p>
-                    Pick a pin, a place below or any open ground. Teleporting
-                    starts free roam.
-                  </p>
+                  <p>Select a pin or open ground for free roam.</p>
                   {destination && (
                     <button
                       className="action swap"
@@ -796,10 +775,26 @@ function App() {
             {panel === "Character" && (
               <>
                 <p>
-                  Choose Student to walk with the German Shepherd. Choose Dog to
-                  explore on four paws. Jetpack equips both pilots. Hold Space
-                  to climb or X to descend. Release to hover.
+                  Choose Student to walk with your dog. Choose Dog to explore on
+                  four paws. Jetpack equips both pilots. Hold Space to climb or
+                  X to descend. Release to hover.
                 </p>
+                {settings.palette !== "Classic" && (
+                  <>
+                    <h3>Student & pilot</h3>
+                    <div className="choices">
+                      {(["Shino", "Fumi"] as const).map((student) => (
+                        <button
+                          key={student}
+                          aria-pressed={settings.student === student}
+                          onClick={() => patch({ student })}
+                        >
+                          {student}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
                 <SpeedControl />
               </>
             )}

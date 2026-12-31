@@ -8,6 +8,8 @@ export type Settings = {
   walkers: boolean;
   count: number;
   preset: "potato" | "low" | "medium" | "high" | "custom";
+  palette: "Classic" | "Anime" | "Sunset" | "Mist";
+  student: "Shino" | "Fumi";
   character: "dog" | "student" | "jetpack";
   camera: "third" | "first" | "overhead";
   auto: boolean;
@@ -69,6 +71,8 @@ export const defaults: Settings = {
   walkers: false,
   count: 8,
   preset: "low",
+  palette: "Anime",
+  student: "Shino",
   character: "dog",
   camera: "third",
   auto: true,
@@ -95,6 +99,8 @@ export function validateSettings(input: unknown): Partial<Settings> {
   const result: Partial<Settings> = {};
   const choices: Record<string, readonly string[]> = {
     preset: ["potato", "low", "medium", "high", "custom"],
+    palette: ["Classic", "Anime", "Sunset", "Mist"],
+    student: ["Shino", "Fumi"],
     character: ["dog", "student", "jetpack"],
     camera: ["third", "first", "overhead"],
     lighting: ["basic", "dynamic"],

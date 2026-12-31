@@ -1,9 +1,12 @@
+import { atlas, labels } from "./campusAtlas";
+import type { Surface } from "./site";
 import { useRef, useEffect, useState } from "react";
 import { places, type Place, type World, type Player, type P } from "./types";
 import { LocateFixed, Minus, Plus, Maximize2 } from "lucide-react";
 const sheet = new Image();
 export function CampusMap({
   world: w,
+  site,
   player: p,
   large = false,
   select,
@@ -11,6 +14,7 @@ export function CampusMap({
   destination,
 }: {
   world: World;
+  site?: Surface;
   player: Player;
   large?: boolean;
   select?: (p: Place) => void;
@@ -18,6 +22,7 @@ export function CampusMap({
   destination?: Place;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [survey, setSurvey] = useState(false);
   const [zoom, setZoom] = useState(1),
     [pan, setPan] = useState<P>([0, 0]);
   const drag = useRef<P | null>(null),
@@ -35,7 +40,12 @@ export function CampusMap({
     function draw() {
       ctx.fillStyle = "#1c292b";
       ctx.fillRect(0, 0, r, r);
-      if (sheet.naturalWidth)
+      if (site && !survey) {
+        ctx.fillStyle = "#dee8db";
+        ctx.fillRect(0, 0, r, h);
+        ctx.drawImage(atlas(site), u(-400), v(-380), 880 * k, 600 * k);
+        if (large) labels(ctx, u, v, zoom);
+      } else if (sheet.naturalWidth)
         ctx.drawImage(
           sheet,
           u(-745 / 2.156),
@@ -132,11 +142,14 @@ export function CampusMap({
     draw();
     sheet.addEventListener("load", draw);
     return () => sheet.removeEventListener("load", draw);
-  }, [w, x, z, r, h, span, p, destination]);
+  }, [site, survey, zoom, w, x, z, r, h, span, p, destination]);
   return (
     <>
       {large && (
         <div className="maptools">
+          <button aria-pressed={survey} onClick={() => setSurvey(!survey)}>
+            {survey ? "Campus atlas" : "Survey"}
+          </button>
           <button
             aria-label="Zoom out"
             onClick={() => setZoom(Math.max(1, zoom / 2))}

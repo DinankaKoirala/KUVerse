@@ -1,0 +1,11 @@
+.prefHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px}
+.prefHeading h3{margin:0}
+.prefHeading .action{width:auto;margin:0;font-size:12px;padding:6px 10px;min-height:32px}
+.prefHeading svg{width:15px}
+.Map .large{min-width:0}
+.maptools{flex-wrap:wrap;justify-content:center}
+.Map .large canvas{border-radius:12px}
+.maptools button:hover,.maptools button[aria-pressed=true]{background:#ffe4ac;color:#142438}
+@media(min-width:761px){.Map .courseInfo{max-height:calc(90dvh - 92px);overflow:auto;padding-right:5px;scrollbar-width:thin}}
+@media(max-width:760px){.maptools button{font-size:11px;padding:6px}}
+
