@@ -92,7 +92,7 @@ function SpeedControl() {
           aria-label="Jump height"
           type="range"
           min="1"
-          max="8"
+          max="24"
           step=".5"
           value={jumpHeight}
           onChange={(e) => patch({ jumpHeight: +e.target.value })}

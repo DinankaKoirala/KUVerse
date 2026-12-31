@@ -123,7 +123,7 @@ export function validateSettings(input: unknown): Partial<Settings> {
     ["resolution", 0.4, 1],
     ["distance", 30, 500],
     ["speed", 0.5, 12],
-    ["jumpHeight", 1, 8],
+    ["jumpHeight", 1, 24],
     ["count", 1, 30],
   ] as const) {
     const n = source[key];

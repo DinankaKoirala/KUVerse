@@ -1,3 +1,4 @@
+import { roofSampler } from "./roofs.ts";
 import { clearApron, doorstep, obstacle } from "./block8.ts";
 import { approach, facadeOrigin, entry } from "./administration.ts";
 import { connections } from "./campusLayout.ts";
@@ -266,11 +267,11 @@ export function createSite(w: Blueprint) {
   const lakes = w.cover.filter(
     (c) => c.id !== "area-17" && c.kind === "water" && c.rings[0].length !== 16,
   );
+  const roof = roofSampler();
   function openSpace(x: number, z: number, margin: number) {
     return (
       inside(x, z, w.boundary) &&
       !nearRing(x, z, w.boundary, margin) &&
-      !block(x, z, margin) &&
       !nearby(x, z, margin) &&
       !lakes.some(
         (l) =>
@@ -282,11 +283,13 @@ export function createSite(w: Blueprint) {
   // buildings, tree trunks and areas outside the walkable campus.
   function support(x: number, z: number, margin = 0.22) {
     if (!openSpace(x, z, margin)) return Infinity;
+    const building = block(x, z, margin);
+    if (building) return roof(building, x, z);
     if (origin) {
       const d = origin.z - z,
         u = Math.abs(x - origin.x);
       if (d > 0 && d < entry.porch + entry.count * entry.depth) {
-        if (u < 5.3 + margin && d < 1.43 + margin) return Infinity;
+        if (u < 5.3 + margin && d < 1.43 + margin) return admin!.baseY + 8.84;
         if (
           Math.abs(u - entry.half + 0.14) < 0.14 + margin ||
           (d > entry.porch && Math.abs(u - 5.66) < 0.32 + margin)
@@ -324,7 +327,7 @@ export function createSite(w: Blueprint) {
         y = a.y + (b.y - a.y) * f;
       if (y < height(x, z) + 0.08) return f * length;
       const hit = block(x, z, 0.08);
-      if (hit && y < hit.baseY + hit.height + 2) return f * length;
+      if (hit && y < roof(hit, x, z)) return f * length;
     }
     return length;
   }

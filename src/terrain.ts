@@ -160,11 +160,16 @@ export function terrainGrid(blocks: Building[] = [], roads: Road[] = []) {
         z = row * step - half,
         i = row * stride + col;
       const h = pave(x, z, grade(x, z) - datum) + terraceLift(x, z);
-      const front = 1 - smooth(Math.max(0, 75 - x, x - 101) / 7);
-      const pad = front * (1 - smooth(Math.max(0, -163 - z, z + 153) / 6));
-      const lower =
-        front * smooth((-z - 164) / 5) * (1 - smooth((-z - 173) / 4));
-      const adjusted = lerp(h, 1520.75 - datum, lower) + entry.rise * pad;
+      // Both main blocks share a pad. The north slope stays just beneath
+      // the treads, while all other edges blend back to the existing grade.
+
+      const edge = 1 - smooth(Math.max(0, 70 - x, x - 105, z + 67) / 8);
+      const north = clamp((z + 175.5) / 10.5);
+      const adjusted = lerp(
+        h,
+        1520.75 - datum + entry.rise * north,
+        edge * clamp((z + 179) / 3),
+      );
       const apron =
         1 - smooth(Math.max(0, 105 - x, x - 121, -222 - z, z + 201) / 8);
       vertices.set([x, lerp(adjusted, block8.level, apron), z], i * 3);

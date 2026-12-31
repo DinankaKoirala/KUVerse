@@ -3,10 +3,10 @@ import type { Building } from "./types.ts";
 
 // Distances from the north wall in metres. Rendering and walking share the profile.
 export const entry = {
-  rise: 0.45,
+  rise: 4.5,
   landing: 0.58,
-  count: 12,
-  depth: 0.36,
+  count: 30,
+  depth: 0.34,
   porch: 5.8,
   half: 10.5,
   name: "KATHMANDU UNIVERSITY",
@@ -42,10 +42,10 @@ export function approach(
         y = step(i);
       b.box(
         x,
-        y - 0.64,
+        y - 1.4,
         v,
         2 * half,
-        1.28,
+        2.8,
         depth + 0.002,
         i % 2 ? "#95877b" : "#a49a90",
       );

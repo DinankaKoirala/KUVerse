@@ -87,15 +87,15 @@ for (const w of Object.values(worlds))
         assert.ok(k > 0, "unreachable checkpoint " + x + "," + z);
       }
     });
-test("Administration entrance has twelve walkable treads", () => {
-  const phy = createPhysics(site, [87.9, -170]);
+test("Administration entrance has thirty walkable treads", () => {
+  const phy = createPhysics(site, [87.9, -176]);
   const rise = new Set();
   let p;
-  for (let i = 0; i < 210; i++) {
+  for (let i = 0; i < 340; i++) {
     p = phy.step(0, 2.8, false);
-    if (p.z >= -169.67) rise.add(p.y.toFixed(3));
+    if (p.z >= -175.54) rise.add(p.y.toFixed(3));
   }
-  assert.equal(rise.size, 12);
+  assert.equal(rise.size, 30);
   assert.ok(p.z < -161 && p.z > -161.5);
 });
 test("Every mapped stairway has a stone deck and can be walked both ways", () => {
@@ -147,4 +147,16 @@ test("Every mapped stairway has a stone deck and can be walked both ways", () =>
       );
     }
   }
+});
+
+test("High jump lands on the library roof and permits walking", () => {
+  const p = createPhysics(site, [86, -108]);
+  for (let i = 0; i < 220; i++) p.step(0, i < 184 ? 5.7 : 0, i === 0, 24);
+  const landing = p.step(0, 0, false);
+  assert.ok(landing.y > site.blocks[0].baseY + 9);
+  assert.ok(Math.abs(landing.y - p.floor()) < 0.01);
+  let q;
+  for (let i = 0; i < 60; i++) q = p.step(2.8, 0, false);
+  assert.ok(q.x > 88.7 && q.y > site.blocks[0].baseY + 9);
+  assert.equal(site.blocks[0].baseY, site.blocks[1].baseY);
 });
